@@ -202,6 +202,13 @@ export function createSecurityGate(repository) {
       }
       if (module === 'report' && request.method === 'POST' && parts.length === 1) return next();
       // Cartas: só pastor (a carta sai com a assinatura dele); a igreja vem da sessão e o membro precisa ser dela.
+      // Orçamento: só pastores, como o Financeiro; a igreja vem da sessão.
+      if (module === 'orcamento') {
+        if (!pastor(user) || parts.length !== 2) return deny();
+        if (request.method === 'GET') return next();
+        if (request.method === 'PUT' && /^\d{4}$/.test(first)) return next();
+        return deny();
+      }
       if (module === 'carta') {
         if (!pastor(user) || parts.length !== 1) return deny();
         if (request.method === 'GET') return next();

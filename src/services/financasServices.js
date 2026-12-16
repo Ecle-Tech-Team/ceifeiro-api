@@ -1,4 +1,5 @@
 import banco from '../repository/connection.js';
+import { validarCategoria } from './categoriasFinancas.js';
 
 export class FinancialValidationError extends Error {}
 
@@ -52,6 +53,7 @@ export function createFinancialLedger(database) {
   async function createFinancas(tipo, categoria, valor, descricao, data, id_igreja, id_membro = null) {
     const amount = cents(valor);
     const change = signed(tipo, amount);
+    validarCategoria(tipo, categoria);
     return transaction(async conn => {
       const saldo = await lockedBalance(conn, id_igreja);
       const membro = await contributor(conn, tipo, id_membro, id_igreja);
@@ -68,8 +70,9 @@ export function createFinancialLedger(database) {
     const replacement = signed(tipo, amount);
     return transaction(async conn => {
       const saldo = await lockedBalance(conn, id_igreja);
-      const [[original]] = await conn.query('SELECT tipo, valor, id_saldo, id_membro FROM financas WHERE id_financas = ? AND id_igreja = ? FOR UPDATE', [id_financas, id_igreja]);
+      const [[original]] = await conn.query('SELECT tipo, categoria, valor, id_saldo, id_membro FROM financas WHERE id_financas = ? AND id_igreja = ? FOR UPDATE', [id_financas, id_igreja]);
       if (!original || Number(original.id_saldo) !== Number(saldo.id_saldo)) throw new Error('Lançamento não encontrado na igreja.');
+      validarCategoria(tipo, categoria, original);
       const before = signed(original.tipo, cents(original.valor));
       const membro = id_membro === undefined ? (tipo === 'Entrada' ? original.id_membro ?? null : null) : await contributor(conn, tipo, id_membro, id_igreja);
       const [result] = await conn.query('UPDATE financas SET tipo = ?, categoria = ?, valor = ?, descricao = ?, data = ?, id_membro = ? WHERE id_financas = ? AND id_igreja = ?', [tipo, categoria, money(amount), descricao, data, membro, id_financas, id_igreja]);

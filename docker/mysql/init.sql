@@ -123,7 +123,8 @@ CREATE TABLE saldo (
 CREATE TABLE financas (
     id_financas INT AUTO_INCREMENT PRIMARY KEY,
     tipo ENUM('Entrada', 'Saída'),
-    categoria ENUM('Oferta Simples', 'Dízimo', 'Oferta Especial', 'Contribuição para Missões', 'Contribuição para Obras') NOT NULL,
+    categoria ENUM('Oferta Simples', 'Dízimo', 'Oferta Especial', 'Contribuição para Missões', 'Contribuição para Obras',
+        'Aluguel e contas', 'Manutenção e limpeza', 'Eventos', 'Ação social', 'Material e escritório', 'Outras despesas') NOT NULL, -- saídas próprias (023)
     valor DECIMAL(10, 2) NOT NULL,
     descricao TEXT NOT NULL,
     id_membro INT NULL,
@@ -407,6 +408,18 @@ CREATE TABLE visita_participante (
   CONSTRAINT fk_visita_participante_membro FOREIGN KEY (id_membro) REFERENCES membro(id_membro) ON DELETE CASCADE
 );
 
+-- ORÇAMENTO ANUAL POR CATEGORIA (023)
+CREATE TABLE orcamento (
+    id_igreja INT NOT NULL,
+    ano SMALLINT NOT NULL,
+    tipo ENUM('Entrada', 'Saída') NOT NULL,
+    categoria VARCHAR(60) NOT NULL,
+    valor DECIMAL(12, 2) NOT NULL,
+    atualizado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id_igreja, ano, tipo, categoria),
+    CONSTRAINT fk_orcamento_igreja FOREIGN KEY (id_igreja) REFERENCES igreja(id_igreja) ON DELETE CASCADE
+);
+
 -- APP DO MEMBRO (022)
 -- App do membro (Adorador, Componente e Regente).
 -- O perfil vem do departamento: departamento de louvor = grupo; o regente é escolhido por igreja
@@ -637,4 +650,5 @@ INSERT INTO schema_migrations (name) VALUES
     ('019_escalas.sql'),
     ('020_visitas.sql'),
     ('021_visita_presenca.sql'),
-    ('022_app_membro.sql');
+    ('022_app_membro.sql'),
+    ('023_orcamento.sql');

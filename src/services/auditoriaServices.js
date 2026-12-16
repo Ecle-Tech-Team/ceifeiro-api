@@ -16,6 +16,7 @@ const ACOES = Object.freeze({
   'informes.baixar': 'Baixou informes em PDF',
   'relatorio.exportar': 'Exportou o relatório financeiro',
   'carta.emitir': 'Emitiu uma carta',
+  'orcamento.salvar': 'Salvou o orçamento do ano',
   'app.convidar': 'Convidou um membro para o app',
   'app.convidar_lote': 'Convidou membros para o app em lote',
   'app.aprovar': 'Aprovou um pedido de acesso ao app',

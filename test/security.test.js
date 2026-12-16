@@ -223,6 +223,17 @@ test('LGPD: registro de atividades só pastor', async () => {
   assert.deepEqual(await runRequest('GET', '/auditoria/1', 1), { status: 403, writes: 0 });
 });
 
+test('orçamento: só pastor, ano no caminho e igreja da sessão', async () => {
+  assert.deepEqual(await runRequest('GET', '/orcamento/2026'), { status: 401, writes: 0 });
+  assert.deepEqual(await runRequest('GET', '/orcamento/2026', 1), { status: 200, writes: 1 });
+  assert.deepEqual(await runRequest('GET', '/orcamento/2026', 3), { status: 403, writes: 0 });
+  assert.deepEqual(await runRequest('PUT', '/orcamento/2026', 1, {}), { status: 200, writes: 1 });
+  assert.deepEqual(await runRequest('PUT', '/orcamento/2026', 3, {}), { status: 403, writes: 0 });
+  assert.deepEqual(await runRequest('PUT', '/orcamento/abc', 1, {}), { status: 403, writes: 0 });
+  assert.deepEqual(await runRequest('DELETE', '/orcamento/2026', 1), { status: 403, writes: 0 });
+  assert.deepEqual(await runRequest('GET', '/orcamento/2026/1', 1), { status: 403, writes: 0 });
+});
+
 test('cartas: só pastor, igreja da sessão e membro da própria igreja', async () => {
   assert.deepEqual(await runRequest('GET', '/carta'), { status: 401, writes: 0 });
   assert.deepEqual(await runRequest('GET', '/carta', 1), { status: 200, writes: 1 });
