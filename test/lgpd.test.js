@@ -32,12 +32,12 @@ test('responsável: obrigatório para menor de 12 com consentimento', () => {
 });
 
 test('retenção: prazos do ambiente e apaga só o que está ligado', async () => {
-  assert.deepEqual(prazos({}), { visitantes: 24, bugs: 12, auditoria: 24, escalas: 12 });
-  assert.deepEqual(prazos({ RETENCAO_VISITANTES_MESES: '0', RETENCAO_BUGS_MESES: 'abc' }), { visitantes: 0, bugs: 12, auditoria: 24, escalas: 12 });
+  assert.deepEqual(prazos({}), { visitantes: 24, bugs: 12, auditoria: 24, escalas: 12, pedidos: 90, notificacoes: 6 });
+  assert.deepEqual(prazos({ RETENCAO_VISITANTES_MESES: '0', RETENCAO_BUGS_MESES: 'abc' }), { visitantes: 0, bugs: 12, auditoria: 24, escalas: 12, pedidos: 90, notificacoes: 6 });
   const sqls = [];
   const conn = { query: async (sql, v) => { sqls.push([sql, v]); return [{ affectedRows: 2 }]; }, end: async () => {} };
-  const r = await createRetencao({ connect: async () => conn }).limpar({ visitantes: 0, bugs: 12, auditoria: 24, escalas: 0 });
-  assert.deepEqual(r, { visitantes: 0, bugs: 2, auditoria: 2, escalas: 0 });
+  const r = await createRetencao({ connect: async () => conn }).limpar({ visitantes: 0, bugs: 12, auditoria: 24, escalas: 0, pedidos: 0, notificacoes: 0 });
+  assert.deepEqual(r, { visitantes: 0, bugs: 2, auditoria: 2, escalas: 0, pedidos: 0, notificacoes: 0 });
   assert.equal(sqls.length, 2);
   assert.ok(sqls.every(([sql]) => !/visitante/.test(sql)));
 });

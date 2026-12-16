@@ -1,4 +1,5 @@
 import express from 'express';
+import acessoApp from '../services/acessoAppServices.js';
 import db from '../services/financasServices.js';
 import { FinancialValidationError } from '../services/financasServices.js';
 import auditoria from '../services/auditoriaServices.js';
@@ -46,6 +47,9 @@ routes.get('/informes/:ano', async (request, response) => {
         if (!anoValido(request.params.ano)) return response.status(400).json({ message: 'Ano inválido.' });
         const informes = await db.getInformes(request.user.id_igreja, Number(request.params.ano));
         if (!informes) return response.status(404).json({ message: 'Igreja não encontrada.' });
+        // Quem pediu o informe pelo app aparece marcado para a tesouraria.
+        const pedidos = new Set(await acessoApp.pedidosInforme(request.user.id_igreja, Number(request.params.ano)));
+        informes.contribuintes = informes.contribuintes.map(c => ({ ...c, pedido_app: pedidos.has(Number(c.id_membro)) }));
         response.status(200).json({ ...informes, emitido_por: request.user.nome ?? null });
     } catch (error) {
         response.status(500).send('Erro interno.');
@@ -62,6 +66,7 @@ routes.post('/informes/:ano/:id_membro/envio', async (request, response) => {
         if (!/^[1-9]\d*$/.test(id_membro)) return response.status(400).json({ message: 'Membro inválido.' });
         const envio = await db.marcarInformeEnviado(request.user.id_igreja, Number(id_membro), Number(ano));
         if (!envio) return response.status(400).json({ message: 'Este membro não tem contribuições nesse ano.' });
+        await acessoApp.informePronto(request.user.id_igreja, Number(id_membro), Number(ano)).catch(e => console.error('Aviso do informe no app:', e?.code || e?.message));
         await auditoria.registrar({ id_igreja: request.user.id_igreja, id_user: request.user.id_user, acao: 'informe.enviar', alvo_id: Number(id_membro), detalhe: `ano ${ano}` });
         response.status(200).json(envio);
     } catch (error) {

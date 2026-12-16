@@ -162,6 +162,7 @@ export function createSecurityGate(repository) {
       }
       if (module === 'departamento' || module === 'membro' || module === 'estoque' || module === 'pedido' || module === 'evento' || module === 'avisos') {
         if (module === 'departamento' && request.method === 'GET' && parts.length === 1) return next();
+        if (module === 'departamento' && request.method === 'PUT' && parts.length === 3 && second === 'app') return pastor(user) ? record('departamentos', first) : deny();
         if ((module === 'evento' || module === 'avisos') && request.method === 'POST' && request.body.is_global && user.cargo !== 'Pastor Matriz') return deny();
         if ((module === 'evento' || module === 'avisos') && ['PUT', 'DELETE'].includes(request.method) && !pastor(user)) return deny();
         if (module === 'membro' && request.method === 'POST' && request.body.id_departamento && Number(await repository.getOwner('departamentos', request.body.id_departamento)) !== own) return deny();
@@ -232,6 +233,16 @@ export function createSecurityGate(repository) {
         if (parts.length === 3 && request.method === 'PUT' && isId(first)) return next();
         if (parts.length === 3 && request.method === 'POST' && isId(first) && second === 'participante') return next();
         if (parts.length === 4 && ['PUT', 'DELETE'].includes(request.method) && isId(first) && second === 'participante' && isId(parts[3])) return next();
+        return deny();
+      }
+      // Acesso ao app do membro: só pastor; o serviço confere membro e pedido contra a igreja da sessão.
+      if (module === 'acesso') {
+        if (!pastor(user)) return deny();
+        if (request.method === 'GET' && parts.length === 1) return next();
+        if (request.method === 'POST' && parts.length === 2 && first === 'convites') return next();
+        if (request.method === 'POST' && parts.length === 3 && first === 'convite' && isId(second)) return record('membro', second);
+        if (request.method === 'POST' && parts.length === 4 && first === 'pedido' && isId(second) && ['aprovar', 'recusar'].includes(parts[3])) return next();
+        if (request.method === 'DELETE' && parts.length === 3 && first === 'conta' && isId(second)) return record('membro', second);
         return deny();
       }
       // Registro de atividades: só pastor; a igreja vem da sessão.

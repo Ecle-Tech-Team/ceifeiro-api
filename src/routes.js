@@ -21,6 +21,7 @@ import auditoria from './controllers/auditoriaController.js';
 import cartas from './controllers/cartasController.js';
 import escalas from './controllers/escalasController.js';
 import visitas from './controllers/visitasController.js';
+import acesso from './controllers/acessoController.js';
 
 const route = express();
 
@@ -46,6 +47,7 @@ route.use('/auditoria', auditoria);
 route.use('/carta', cartas);
 route.use('/escala', escalas);
 route.use('/visita', visitas);
+route.use('/acesso', acesso);
 
 //http://localhost:3333/(routes)
 

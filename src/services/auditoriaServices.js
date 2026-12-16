@@ -16,6 +16,11 @@ const ACOES = Object.freeze({
   'informes.baixar': 'Baixou informes em PDF',
   'relatorio.exportar': 'Exportou o relatório financeiro',
   'carta.emitir': 'Emitiu uma carta',
+  'app.convidar': 'Convidou um membro para o app',
+  'app.convidar_lote': 'Convidou membros para o app em lote',
+  'app.aprovar': 'Aprovou um pedido de acesso ao app',
+  'app.recusar': 'Recusou um pedido de acesso ao app',
+  'app.revogar': 'Tirou o acesso de um membro ao app',
 });
 
 const textoCurto = valor => (valor == null ? null : String(valor).replace(/[\r\n\t]+/g, ' ').slice(0, 120));

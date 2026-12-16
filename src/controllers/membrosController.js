@@ -1,5 +1,5 @@
 import express from 'express';
-import db from '../services/membrosServices.js';
+import db, { MembroCelularError } from '../services/membrosServices.js';
 import verifyJWT from '../middlewares/jwt.js';
 import securityRepository from '../repository/securityRepository.js';
 import { normalizePhone, PhoneValidationError } from '../helpers/phone.js';
@@ -62,6 +62,7 @@ routes.put('/:id_membro/:id_igreja', async (request, response) => {
         response.status(200).send({ message: "Membro atualizado com sucesso." });
     } catch (error) {
         if (error instanceof PhoneValidationError || error instanceof ConsentimentoError) return response.status(400).json({ message: error.message });
+        if (error instanceof MembroCelularError) return response.status(409).json({ message: error.message });
         response.status(500).send('Erro interno.');
     }
 });

@@ -31,6 +31,13 @@ bases legais, valide os pontos marcados com **⚖** com um advogado especializad
 | `carta` | tipo, igreja de destino, observação, validade e quem assinou | **sensível** (vínculo com a igreja); apagada junto com o membro |
 | `escala`, `escala_item` | culto, data, função de cada membro, confirmação e motivo do pedido de troca | motivo é texto livre do obreiro; linhas apagadas junto com o membro |
 | `visita`, `visita_participante` | visita de um departamento a outra igreja da rede: data, ocasião, líder, transporte, recado entre pastores e quem do departamento vai | a igreja que recebe vê o nome do líder e só a quantidade de confirmados, nunca a lista; participantes apagados junto com o membro, e o líder fica em branco |
+| `membro_acesso` | celular de login, senha (hash), hinário preferido, se quer avisos, aceite dos termos, último acesso | conta do membro no app; apagada junto com o membro |
+| `app_convite` | código de 6 caracteres, validade, tentativas e quem convidou | vale 7 dias; 3 erros de nascimento bloqueiam |
+| `app_pedido` | nome, nascimento, celular e vínculo (membro, congregado, visitante) de quem pede acesso sem convite, e a resposta da secretaria | apagado depois de `RETENCAO_PEDIDOS_DIAS` (90) |
+| `membro_favorito`, `membro_recente`, `membro_playlist`, `membro_playlist_hino` | hinos que o membro guardou ou abriu | só o próprio membro vê; recentes ficam nos últimos 30 |
+| `grupo_evento`, `grupo_presenca`, `grupo_hino` | ensaios e apresentações do grupo de louvor, quem vai, estrutura e cifra | presença apagada junto com o membro |
+| `app_notificacao` | avisos do app para o membro | apagados depois de `RETENCAO_NOTIFICACOES_MESES` (6) |
+| `informe_pedido` | ano do informe que o membro pediu pelo app | |
 | `bug_reports` | texto livre | pode conter dado pessoal digitado pelo usuário |
 | Arquivos gerados | PDFs (recibo, informe, carta, carteirinha, relatório) e planilhas (.xlsx) | saem do sistema para o computador do usuário |
 
@@ -92,7 +99,9 @@ Migration `016_lgpd.sql`.
    - visitantes com visita há mais de `RETENCAO_VISITANTES_MESES` (24);
    - relatos de problema há mais de `RETENCAO_BUGS_MESES` (12);
    - registro de atividades há mais de `RETENCAO_AUDITORIA_MESES` (24);
-   - escalas de cultos e visitas entre igrejas que já passaram há mais de `RETENCAO_ESCALAS_MESES` (12).
+   - escalas de cultos e visitas entre igrejas que já passaram há mais de `RETENCAO_ESCALAS_MESES` (12);
+   - pedidos de acesso ao app e convites usados ou vencidos há mais de `RETENCAO_PEDIDOS_DIAS` (90 dias);
+   - avisos do app há mais de `RETENCAO_NOTIFICACOES_MESES` (6).
    `0` desliga. Os termos avisam que o que foi apagado some dos backups em até 60 dias.
 7. **Registro de atividades (art. 37).** Tabela `auditoria`, sem dado pessoal no texto (o alvo vai
    pelo id). Registra: exportar dados de membro, excluir membro e visitante, importar membros,
@@ -107,7 +116,26 @@ Migration `016_lgpd.sql`.
 10. **Aviso na exclusão do membro.** A confirmação diz que as contribuições ficam sem o nome e que
     descrições digitadas à mão não mudam.
 
+### App do membro (migration `022_app_membro.sql`)
+
+- **Entrada.** Por convite da secretaria (código de 6 caracteres por WhatsApp ou QR, 7 dias) e
+  confirmação do nascimento (3 tentativas). Sem convite, a pessoa pede acesso; o pedido só vira
+  conta quando bate com um cadastro e a secretaria aprova.
+- **Termos.** Criar o acesso e pedir acesso exigem o aceite (`membro_acesso.termos_em`).
+- **Sessão separada.** Cookie `od_app` (30 dias), que só abre `/app`. Mudar o celular no cadastro,
+  sair ou ganhar novo convite derruba as sessões antigas.
+- **Minimização.** O membro vê só os próprios dados. A lista do grupo mostra só nomes. O informe
+  no app abre só o do próprio membro e só depois que a tesouraria registrou o envio.
+- **Letra dos hinos.** Vem do projeto Adoração; só aparece quando o hino está em `hino_liberacao`
+  (domínio público ou licença). Fora disso, o app mostra só número, título e estrutura.
+- **Acesso e portabilidade.** A exportação de dados do membro inclui a conta do app (sem a senha),
+  favoritos, playlists, presenças e pedidos de informe.
+- **Registro de atividades.** Convidar, convidar em lote, aprovar, recusar e tirar acesso.
+
 ## 6. Ainda pendente (decisão sua)
+
+- **⚖ Hinos sem liberação.** Nenhum hino vem marcado como liberado. Marcar em `hino_liberacao` só
+  os que forem de domínio público ou cobertos por licença da igreja.
 
 - **⚖ Revisão jurídica** dos termos, do contrato de tratamento (seção 7 dos termos) e do plano de
   incidente. Preencher contatos em `docs/INCIDENTES.md` e definir o encarregado.

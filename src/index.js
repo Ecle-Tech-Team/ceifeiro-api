@@ -11,6 +11,7 @@ import database from './repository/connection.js';
 import { originAllowed } from './helpers/origin.js';
 import cobranca from './services/cobrancaServices.js';
 import retencao from './services/retencaoServices.js';
+import appMembro from './controllers/appController.js';
 
 tokenSecret();
 
@@ -51,6 +52,9 @@ api.use(cors((request, callback) => {
     error.status = 403;
     return callback(error);
 }));
+
+// App do membro: sessão própria (cookie od_app), fora da sessão do Ceifeiro e da porta do pastor.
+api.use('/app', appMembro);
 
 const limits = {
     login: createRateLimiter({ max: 10, windowMs: 15 * 60_000, store: incrementRateLimit }),
