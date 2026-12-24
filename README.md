@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/Ecle-Tech-Team/ceifeiro/master/public/marca/svg/ceifeiro-logo.svg" alt="Ceifeiro" width="260">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Ecle-Tech-Team/ceifeiro/master/public/marca/svg/ceifeiro-logo-negativo.svg">
+    <img src="https://raw.githubusercontent.com/Ecle-Tech-Team/ceifeiro/master/public/marca/svg/ceifeiro-logo.svg" alt="Ceifeiro" width="260">
+  </picture>
 </p>
 
 <p align="center">
