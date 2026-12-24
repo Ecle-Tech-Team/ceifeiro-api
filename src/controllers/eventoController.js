@@ -80,17 +80,19 @@ routes.get('/count/:id_igreja', async (request, response) => {
 });
 
 import avisoDb from '../services/avisosServices.js';
-import { startOfWeek, endOfWeek } from 'date-fns';
+import { addDays, format } from 'date-fns';
 
+// Telão: eventos de hoje até daqui a 7 dias (inclui os que já começaram e ainda não terminaram).
 routes.get('/semana/:id_igreja/:id_matriz', async (request, response) => {
   try {
     const { id_igreja, id_matriz } = request.params;
 
+    // Datas como texto no fuso do servidor: um Date iria ao MySQL em UTC e deslocaria o dia.
     const hoje = new Date();
-    const semanaInicio = startOfWeek(hoje, { weekStartsOn: 1 }); // Segunda
-    const semanaFim = endOfWeek(hoje, { weekStartsOn: 1 }); // Domingo
+    const inicio = format(hoje, 'yyyy-MM-dd');
+    const fim = format(addDays(hoje, 7), 'yyyy-MM-dd');
 
-    const eventos = await db.selectEventosSemana(id_igreja, id_matriz, semanaInicio, semanaFim);
+    const eventos = await db.selectEventosSemana(id_igreja, id_matriz, inicio, fim);
     const avisos = await avisoDb.selectAvisosComMatriz(id_igreja);
 
     response.status(200).json({ eventos, avisos });

@@ -4,8 +4,8 @@ services:
     restart: unless-stopped
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Defina MYSQL_ROOT_PASSWORD no .env}
-      MYSQL_DATABASE: ${DB_NAME:-obreiro_digital}
-      MYSQL_USER: ${DB_USER:-obreiro}
+      MYSQL_DATABASE: ${DB_NAME:-ceifeiro}
+      MYSQL_USER: ${DB_USER:-ceifeiro}
       MYSQL_PASSWORD: ${DB_PASSWORD:?Defina DB_PASSWORD no .env}
     volumes:
       - mysql_data:/var/lib/mysql
@@ -27,8 +27,8 @@ services:
       API_PORT: 3333
       DB_HOST: db
       DB_PORT: 3306
-      DB_NAME: ${DB_NAME:-obreiro_digital}
-      DB_USER: ${DB_USER:-obreiro}
+      DB_NAME: ${DB_NAME:-ceifeiro}
+      DB_USER: ${DB_USER:-ceifeiro}
       DB_PASSWORD: ${DB_PASSWORD:?Defina DB_PASSWORD no .env}
       JWT_SECRET: ${JWT_SECRET:?Defina JWT_SECRET no .env}
       EMAIL_CONTATO: ${EMAIL_CONTATO:-}

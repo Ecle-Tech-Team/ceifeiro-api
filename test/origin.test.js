@@ -9,7 +9,7 @@ import { cookieSecure } from '../src/helpers/origin.js';
 
 test('atrás do proxy: escrita com cookie aceita a própria origem e recusa outras', async () => {
   process.env.JWT_SECRET = randomBytes(48).toString('hex');
-  process.env.CORS_ORIGINS = 'https://obreiro.example.invalid';
+  process.env.CORS_ORIGINS = 'https://ceifeiro.example.invalid';
   const token = generateToken({ id_user: 1, id_igreja: 10, email: 'test@example.invalid', auth_tag: 'test' });
   const app = express();
   app.set('trust proxy', 'loopback');
@@ -29,13 +29,13 @@ test('atrás do proxy: escrita com cookie aceita a própria origem e recusa outr
     assert.equal(await post({ Host: 'truenas.local:8080', Origin: 'http://truenas.local:8080' }), 200);
     assert.equal(await post({ Host: '192.168.0.20:8080', Origin: 'http://192.168.0.20:8080' }), 200);
     // Túnel HTTPS: o proxy informa o protocolo original.
-    assert.equal(await post({ Host: 'obreiro.example.invalid', 'X-Forwarded-Proto': 'https', Origin: 'https://obreiro.example.invalid' }), 200);
+    assert.equal(await post({ Host: 'ceifeiro.example.invalid', 'X-Forwarded-Proto': 'https', Origin: 'https://ceifeiro.example.invalid' }), 200);
     // Outro site, protocolo trocado ou sem Origin: recusado.
     assert.equal(await post({ Host: 'truenas.local:8080', Origin: 'https://attacker.invalid' }), 403);
     assert.equal(await post({ Host: 'truenas.local:8080', Origin: 'https://truenas.local:8080' }), 403);
     assert.equal(await post({ Host: 'truenas.local:8080' }), 403);
     // Origem da lista continua aceita mesmo vinda de outro endereço.
-    assert.equal(await post({ Host: 'api.interna:3333', Origin: 'https://obreiro.example.invalid' }), 200);
+    assert.equal(await post({ Host: 'api.interna:3333', Origin: 'https://ceifeiro.example.invalid' }), 200);
   } finally {
     delete process.env.CORS_ORIGINS;
     await new Promise(resolve => server.close(resolve));

@@ -1,5 +1,5 @@
-CREATE DATABASE IF NOT EXISTS obreiro_digital;
-USE obreiro_digital;
+CREATE DATABASE IF NOT EXISTS ceifeiro;
+USE ceifeiro;
 SET NAMES utf8mb4;
 
 CREATE TABLE rate_limits (
@@ -25,7 +25,7 @@ CREATE TABLE igreja (
     FOREIGN KEY (id_matriz) REFERENCES igreja(id_igreja) ON DELETE SET NULL
 );
 
--- USUÁRIOS DA IGREJA (PASTORES, OBREIROS)
+-- USUÁRIOS DA IGREJA (PASTORES, CEIFEIROS)
 CREATE TABLE user (
     id_user INT AUTO_INCREMENT PRIMARY KEY,
     cod_membro VARCHAR(16) NOT NULL,
@@ -34,7 +34,7 @@ CREATE TABLE user (
     senha VARCHAR(255) NOT NULL,
     session_version INT UNSIGNED NOT NULL DEFAULT 0,
     birth DATE NOT NULL,
-    cargo ENUM('Pastor', 'Obreiro', 'Pastor Matriz', 'Obreiro Matriz') NOT NULL,
+    cargo ENUM('Pastor', 'Ceifeiro', 'Pastor Matriz', 'Ceifeiro Matriz') NOT NULL,
     id_igreja INT,
     FOREIGN KEY (id_igreja) REFERENCES igreja(id_igreja)
 );

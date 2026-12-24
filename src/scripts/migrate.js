@@ -21,6 +21,24 @@ const alreadyApplied = {
   },
   '007_convites.sql': async db => !!(await table(db, 'convites')),
   '008_password_resets.sql': async db => !!(await table(db, 'password_resets')),
+  '009_cargo_ceifeiro.sql': async db => {
+    const [rows] = await db.query("SELECT COLUMN_TYPE FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'user' AND column_name = 'cargo'");
+    return /Ceifeiro/.test(rows[0]?.COLUMN_TYPE ?? '') && !/Obreiro/.test(rows[0]?.COLUMN_TYPE ?? '');
+  },
+  '010_assinaturas.sql': async db => !!(await table(db, 'assinaturas')),
+  '011_assinatura_eventos.sql': async db => !!(await table(db, 'assinatura_eventos')),
+  '012_plano_pendente.sql': async db => !!(await column(db, 'assinaturas', 'plano_pendente')),
+  '013_planos_lancamento.sql': async db => !!(await column(db, 'planos', 'max_membros')),
+  '014_financas_contribuinte.sql': async db => !!(await column(db, 'financas', 'id_membro')),
+  '015_informe_envio.sql': async db => !!(await table(db, 'informe_envio')),
+  '016_lgpd.sql': async db => !!(await table(db, 'auditoria')),
+  '017_cartas.sql': async db => !!(await table(db, 'carta')),
+  '018_visitante_acompanhamento.sql': async db => !!(await table(db, 'visitante_contato')),
+  '019_escalas.sql': async db => !!(await table(db, 'escala_item')),
+  '020_visitas.sql': async db => !!(await table(db, 'visita_participante')),
+  '021_visita_presenca.sql': async db => !!(await column(db, 'visita_participante', 'adicionado')),
+  '022_app_membro.sql': async db => !!(await table(db, 'membro_acesso')),
+  '023_orcamento.sql': async db => !!(await table(db, 'orcamento')),
   '006_member_phone_text.sql': async db => {
     const [rows] = await db.query("SELECT DATA_TYPE FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'membro' AND column_name = 'numero'");
     return rows[0]?.DATA_TYPE === 'varchar';

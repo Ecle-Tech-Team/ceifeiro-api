@@ -31,6 +31,11 @@ async function getOwner(table, id) {
   return row?.id_igreja;
 }
 
+// Assinatura que vale para a igreja: a dela, se for matriz, ou a da matriz dela.
+async function getSubscription(id_igreja) {
+  return one('SELECT a.status, a.teste_fim, a.periodo_fim, a.atraso_desde FROM igreja i JOIN assinaturas a ON a.id_igreja = COALESCE(i.id_matriz, i.id_igreja) WHERE i.id_igreja = ?', [id_igreja]);
+}
+
 async function countUsers(id_igreja) {
   const row = await one('SELECT COUNT(*) AS total FROM user WHERE id_igreja = ?', [id_igreja]);
   return Number(row.total);
@@ -39,11 +44,11 @@ async function countUsers(id_igreja) {
 async function listVisibleChurches(user) {
   const conn = await banco.connect();
   try {
-    const isMatriz = user.cargo === 'Pastor Matriz' || user.cargo === 'Obreiro Matriz';
+    const isMatriz = user.cargo === 'Pastor Matriz' || user.cargo === 'Ceifeiro Matriz';
     const [rows] = await conn.query('SELECT id_igreja, nome, id_matriz FROM igreja WHERE id_igreja = ? OR (id_matriz = ? AND ? = 1)',
       [user.id_igreja, user.id_igreja, isMatriz ? 1 : 0]);
     return rows;
   } finally { await conn.end(); }
 }
 
-export default { getUser, getChurch, getOwner, countUsers, listVisibleChurches };
+export default { getUser, getChurch, getOwner, countUsers, listVisibleChurches, getSubscription };

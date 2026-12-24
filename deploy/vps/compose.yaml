@@ -1,0 +1,153 @@
+# Obreiro Digital na VPS: banco, API, HTTPS e backups. O site fica na Vercel.
+#
+#   Internet ─HTTPS─▶ caddy :443 (certificado automático) ─▶ api :3333 ─▶ db (MySQL)
+#   Vercel (https://APP_DOMAIN) chama https://API_DOMAIN com o cookie de sessão.
+#   backup (03:30) ─mysqldump─▶ ./backups ─▶ offsite (rclone, criptografado) ─▶ bucket S3/R2
+#
+#   cd obreiro-digital-api/deploy/vps && cp .env.example .env   # preencha (docs/DEPLOY_VPS.md)
+#   docker compose up -d --build
+#
+# Só o caddy publica portas (80 e 443). Banco e API ficam na rede interna do compose.
+
+name: obreiro
+
+x-base: &base
+  restart: unless-stopped
+  # Sem limite, o log do Docker cresce até encher o disco.
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "5"
+
+services:
+  db:
+    <<: *base
+    image: mysql:8.4.8
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?defina no .env}
+      MYSQL_DATABASE: ${DB_NAME:-obreiro_digital}
+      MYSQL_USER: ${DB_USER:-obreiro}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?defina no .env}
+      TZ: America/Sao_Paulo
+    # Logs binários (só usados para replicação) guardados 3 dias em vez de 30.
+    command:
+      - "--innodb-buffer-pool-size=${DB_BUFFER_POOL:-256M}"
+      - "--binlog-expire-logs-seconds=259200"
+    mem_limit: ${DB_MEM_LIMIT:-768m}
+    volumes:
+      - db-data:/var/lib/mysql
+      - ../../docker/mysql/init.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysql -h 127.0.0.1 -u \"$$MYSQL_USER\" -p\"$$MYSQL_PASSWORD\" -e 'SELECT 1' \"$$MYSQL_DATABASE\" >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+  api:
+    <<: *base
+    build:
+      context: ../..
+    image: obreiro-api
+    mem_limit: ${API_MEM_LIMIT:-256m}
+    environment:
+      NODE_ENV: production
+      API_PORT: 3333
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME:-obreiro_digital}
+      DB_USER: ${DB_USER:-obreiro}
+      DB_PASSWORD: ${DB_PASSWORD:?defina no .env}
+      JWT_SECRET: ${JWT_SECRET:?defina no .env}
+      # Só o site oficial chama a API pelo navegador. Origens extras separadas por vírgula.
+      CORS_ORIGINS: https://${APP_DOMAIN:?defina no .env}${CORS_EXTRA:+,${CORS_EXTRA}}
+      # Todo acesso chega por HTTPS (caddy): o cookie de sessão vai sempre com Secure.
+      COOKIE_SECURE: "true"
+      # A API não publica porta; só o caddy, na rede interna, fala com ela e informa IP e protocolo.
+      TRUST_PROXY_CIDRS: uniquelocal
+      EMAIL_CONTATO: ${EMAIL_CONTATO:-}
+      SENHA_CONTATO: ${SENHA_CONTATO:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      # Cobrança da assinatura (docs/ASSINATURA.md). Chave de teste: $aact_hmlg_...; real: $aact_prod_...
+      ASAAS_API_KEY: ${ASAAS_API_KEY:-}
+      ASAAS_WEBHOOK_TOKEN: ${ASAAS_WEBHOOK_TOKEN:-}
+      # Retenção LGPD em meses (0 desliga): visitantes sem nova visita, relatos de problema, registro de atividades.
+      RETENCAO_VISITANTES_MESES: ${RETENCAO_VISITANTES_MESES:-24}
+      RETENCAO_BUGS_MESES: ${RETENCAO_BUGS_MESES:-12}
+      RETENCAO_AUDITORIA_MESES: ${RETENCAO_AUDITORIA_MESES:-24}
+      TZ: America/Sao_Paulo
+    expose:
+      - "3333"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  caddy:
+    <<: *base
+    image: caddy:2.8.4-alpine
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?defina no .env}
+      ACME_EMAIL: ${ACME_EMAIL:?defina no .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    mem_limit: 128m
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      api:
+        condition: service_healthy
+
+  backup:
+    <<: *base
+    image: mysql:8.4.8
+    entrypoint: ["bash", "/backup/loop.sh"]
+    environment:
+      DB_NAME: ${DB_NAME:-obreiro_digital}
+      DB_USER: ${DB_USER:-obreiro}
+      DB_PASSWORD: ${DB_PASSWORD:?defina no .env}
+      BACKUP_AT: ${BACKUP_AT:-03:30}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-7}
+      TZ: America/Sao_Paulo
+    mem_limit: 256m
+    volumes:
+      # Mesmos scripts do deploy da máquina única.
+      - ../backup:/backup:ro
+      - ./backups:/backups
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Copia os dumps para fora da VPS. Sem S3_BUCKET no .env, fica parado avisando no log.
+  offsite:
+    <<: *base
+    image: rclone/rclone:1.68.2
+    entrypoint: ["sh", "/offsite/sync.sh"]
+    environment:
+      S3_PROVIDER: ${S3_PROVIDER:-Cloudflare}
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      S3_REGION: ${S3_REGION:-auto}
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_PREFIX: ${S3_PREFIX:-obreiro}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
+      BACKUP_CRYPT_PASSWORD: ${BACKUP_CRYPT_PASSWORD:-}
+      OFFSITE_KEEP_DAYS: ${OFFSITE_KEEP_DAYS:-60}
+      OFFSITE_EVERY_MINUTES: ${OFFSITE_EVERY_MINUTES:-60}
+      TZ: America/Sao_Paulo
+    mem_limit: 128m
+    volumes:
+      - ./offsite:/offsite:ro
+      - ./backups:/backups
+
+volumes:
+  db-data:
+  caddy-data:
+  caddy-config:

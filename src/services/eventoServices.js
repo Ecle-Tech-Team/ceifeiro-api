@@ -41,16 +41,17 @@ async function selectEventos(id_igreja) {
   } finally { await conn.end(); }
 }
 
-async function selectEventosSemana(id_igreja, id_matriz, semanaInicio, semanaFim) {
+// inicio e fim: 'AAAA-MM-DD'. Entra o que acontece no período, mesmo que tenha começado antes.
+async function selectEventosSemana(id_igreja, id_matriz, inicio, fim) {
   const sql = `
     SELECT * FROM eventos
     WHERE (id_igreja = ? OR (id_igreja = ? AND is_global = 1))
-      AND data_inicio BETWEEN ? AND ?
-    ORDER BY data_inicio ASC
+      AND data_inicio <= ? AND COALESCE(data_fim, data_inicio) >= ?
+    ORDER BY data_inicio ASC, horario_inicio ASC
   `;
   const conn = await banco.connect();
   try {
-  const [rows] = await conn.query(sql, [id_igreja, id_matriz, semanaInicio, semanaFim]);
+  const [rows] = await conn.query(sql, [id_igreja, id_matriz, fim, inicio]);
 
   return rows;
 

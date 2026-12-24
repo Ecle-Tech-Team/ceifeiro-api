@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createMovementService } from '../src/controllers/movimentacaoController.js';
 import { LastPastorError } from '../src/helpers/pastorGuard.js';
 
-function database(owner, destinationParent = 30, { cargo = 'Obreiro', otherPastors = 1 } = {}) {
+function database(owner, destinationParent = 30, { cargo = 'Ceifeiro', otherPastors = 1 } = {}) {
   const calls = [];
   const conn = {
     beginTransaction: async () => calls.push('begin'),

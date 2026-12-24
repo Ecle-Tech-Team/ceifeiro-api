@@ -9,6 +9,9 @@ import { incrementRateLimit } from './repository/rateLimitStore.js';
 import { tokenSecret } from './helpers/tokenSecret.js';
 import database from './repository/connection.js';
 import { originAllowed } from './helpers/origin.js';
+import cobranca from './services/cobrancaServices.js';
+import retencao from './services/retencaoServices.js';
+import appMembro from './controllers/appController.js';
 
 tokenSecret();
 
@@ -37,7 +40,10 @@ api.get('/health', async (_request, response) => {
     }
 });
 
-api.use(express.json({ limit: '100kb' }));
+// A importação de membros manda até 2.000 linhas de planilha; o resto da API fica em 100 kB.
+const jsonPadrao = express.json({ limit: '100kb' });
+const jsonImportacao = express.json({ limit: '1mb' });
+api.use((request, response, next) => (request.path.startsWith('/membro/importar') ? jsonImportacao : jsonPadrao)(request, response, next));
 
 api.use(cors((request, callback) => {
     const origin = request.headers.origin;
@@ -47,6 +53,9 @@ api.use(cors((request, callback) => {
     return callback(error);
 }));
 
+// App do membro: sessão própria (cookie od_app), fora da sessão do Ceifeiro e da porta do pastor.
+api.use('/app', appMembro);
+
 const limits = {
     login: createRateLimiter({ max: 10, windowMs: 15 * 60_000, store: incrementRateLimit }),
     recuperarLogin: createRateLimiter({ max: 5, windowMs: 60 * 60_000, store: incrementRateLimit }),
@@ -55,6 +64,7 @@ const limits = {
     cep: createRateLimiter({ max: 30, windowMs: 60 * 60_000, store: incrementRateLimit }),
     report: createRateLimiter({ max: 5, windowMs: 60 * 60_000, store: incrementRateLimit }),
     convite: createRateLimiter({ max: 30, windowMs: 60 * 60_000, store: incrementRateLimit }),
+    assinatura: createRateLimiter({ max: 20, windowMs: 60 * 60_000, store: incrementRateLimit }),
 };
 api.use((request, response, next) => {
     if (request.method !== 'POST') return next();
@@ -70,6 +80,8 @@ api.use((request, response, next) => {
         || (request.path.startsWith('/cep/') && request.method === 'POST')
         || (request.path === '/igreja' && request.method === 'POST')
         || (request.path === '/convite/validar' && request.method === 'POST')
+        // Webhook do provedor de pagamento: autenticado pelo token do próprio webhook.
+        || (request.path === '/webhooks/asaas' && request.method === 'POST')
         || (request.path === '/cadastro' && request.method === 'POST' && (!!request.body?.registration_token || !!request.body?.convite_token));
     if (publicRoute) return next();
     return verifyJWT(request, response, next);
@@ -90,6 +102,23 @@ const port = Number(process.env.API_PORT || 3333);
 const server = api.listen(port, () => {
     console.log(`API ouvindo na porta ${port}`);
 });
+
+// Conferência das assinaturas com o Asaas: 1 minuto depois de subir e depois a cada 24 h.
+if (process.env.ASAAS_API_KEY && process.env.NODE_ENV !== 'test') {
+    const conferir = () => cobranca.conferir().catch(error => console.error('Falha na conferência com o Asaas:', error));
+    setTimeout(conferir, 60_000).unref();
+    setInterval(conferir, 24 * 60 * 60_000).unref();
+}
+
+// Retenção (LGPD): apaga visitantes antigos, relatos de problema, registro de atividades e escalas vencidos.
+// 5 minutos depois de subir e depois a cada 24 h. Prazos em retencaoServices.js.
+if (process.env.NODE_ENV !== 'test') {
+    const limpar = () => retencao.limpar()
+        .then(r => { if (r.visitantes || r.bugs || r.auditoria || r.escalas) console.log(`Retenção: ${r.visitantes} visitantes, ${r.bugs} relatos, ${r.auditoria} registros e ${r.escalas} escalas apagados.`); })
+        .catch(error => console.error('Falha na retenção de dados:', error?.code || error?.message));
+    setTimeout(limpar, 5 * 60_000).unref();
+    setInterval(limpar, 24 * 60 * 60_000).unref();
+}
 
 // docker stop envia SIGTERM: termina as requisições em andamento e fecha o pool.
 for (const signal of ['SIGTERM', 'SIGINT']) {

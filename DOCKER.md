@@ -43,7 +43,7 @@ Os serviços usam `restart: unless-stopped`, e a imagem da API tem healthcheck e
 
 ## Banco
 
-O MySQL 8.4 fica disponível no host em `localhost:3307` para DBeaver, Workbench ou CLI; a API dentro do Compose usa `db:3306`. O banco padrão é `obreiro_digital`, com usuário `obreiro`. A senha está apenas no `.env` local.
+O MySQL 8.4 fica disponível no host em `localhost:3307` para DBeaver, Workbench ou CLI; a API dentro do Compose usa `db:3306`. O banco padrão é `ceifeiro`, com usuário `ceifeiro`. A senha está apenas no `.env` local.
 
 O arquivo `docker/mysql/init.sql` foi derivado das definições de tabelas em `src/repository/script.sql`. O `DROP DATABASE` e os dados de demonstração, inclusive usuários, foram excluídos. O MySQL executa o init apenas ao criar um volume vazio. Alterações futuras no SQL não modificam volumes já inicializados. O banco inicia sem contas da aplicação; o cadastro deverá ser feito pelo fluxo normal da API. Para bancos existentes, use `npm run migrate`, que aplica `src/repository/migrations/` e registra o que rodou em `schema_migrations`.
 

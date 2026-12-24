@@ -1,5 +1,5 @@
 {
-  "name": "backend_tcc",
+  "name": "ceifeiro-api",
   "version": "1.0.0",
   "main": "index.js",
   "type": "module",

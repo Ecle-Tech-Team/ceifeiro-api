@@ -1,3 +1,4 @@
 # Scripts que rodam em containers Linux: sempre LF, mesmo com checkout no Windows.
 *.sh text eol=lf
 deploy/nginx.conf text eol=lf
+deploy/vps/Caddyfile text eol=lf

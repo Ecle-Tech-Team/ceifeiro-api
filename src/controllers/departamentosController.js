@@ -1,5 +1,5 @@
 import express from 'express';
-import db from '../services/departamentosServices.js';
+import db, { DepartamentoAppError } from '../services/departamentosServices.js';
 import verifyJWT from '../middlewares/jwt.js';
 import securityRepository from '../repository/securityRepository.js';
 
@@ -19,6 +19,20 @@ routes.post('/', async (request, response) => {
               
     } catch (error) {
         response.status(500).send('Erro interno.');
+    }
+});
+
+// Tipo do departamento no app (geral ou grupo de louvor) e o regente do grupo nesta igreja. Só pastor (regra no portão).
+routes.put('/:id_departamento/app', async (request, response) => {
+    try {
+        const { tipo, id_regente } = request.body ?? {};
+        const regente = id_regente == null || id_regente === '' ? null : Number(id_regente);
+        if (regente !== null && (!Number.isSafeInteger(regente) || regente < 1)) return response.status(400).json({ message: 'Regente inválido.' });
+        await db.setApp(Number(request.params.id_departamento), request.user.id_igreja, tipo, regente);
+        response.status(200).json({ message: 'Departamento atualizado.' });
+    } catch (error) {
+        if (error instanceof DepartamentoAppError) return response.status(400).json({ message: error.message });
+        response.status(500).json({ message: 'Erro interno.' });
     }
 });
 

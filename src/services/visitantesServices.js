@@ -1,9 +1,9 @@
 import banco from '../repository/connection.js';
 
-async function createVisitante(nome, cristao, data_visita, congregacao, ministerio, convidado_por, id_igreja) {
-  const sql = "INSERT INTO visitante(nome, cristao, data_visita, congregacao, ministerio, id_membro, id_igreja) VALUES(?, ?, ?, ?, ?, ?, ?)";
+async function createVisitante(nome, cristao, data_visita, congregacao, ministerio, convidado_por, id_igreja, consentimento = null, celular = null) {
+  const sql = "INSERT INTO visitante(nome, cristao, data_visita, congregacao, ministerio, id_membro, id_igreja, consentimento_em, consentimento_forma, celular) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
-  const values = [nome, cristao, data_visita, congregacao, ministerio, convidado_por, id_igreja];
+  const values = [nome, cristao, data_visita, congregacao, ministerio, convidado_por || null, id_igreja, consentimento?.em ?? null, consentimento?.forma ?? null, celular];
 
   const conn = await banco.connect();
   try {
@@ -71,4 +71,13 @@ async function countVisitantes(id_igreja) {
   }
 };
 
-export default { createVisitante, getIgrejas, selectMembros, selectVisitantes, countVisitantes }
+// Exclui o visitante (direito de exclusão).
+async function deleteVisitante(id_visitante, id_igreja) {
+  const conn = await banco.connect();
+  try {
+    const [result] = await conn.query('DELETE FROM visitante WHERE id_visitante = ? AND id_igreja = ?', [id_visitante, id_igreja]);
+    return result.affectedRows === 1;
+  } finally { await conn.end(); }
+}
+
+export default { createVisitante, getIgrejas, selectMembros, selectVisitantes, countVisitantes, deleteVisitante}

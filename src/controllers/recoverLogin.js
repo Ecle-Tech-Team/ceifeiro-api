@@ -19,7 +19,7 @@ routes.post('/', async (request, response) => {
       await resets.saveResetCode(user.id_user, code);
       // Envia sem segurar a resposta: o tempo de resposta não revela se a conta existe.
       email.sendEmail(user.email, 'Código para redefinir sua senha',
-        `<p>Use este código para redefinir sua senha no Obreiro Digital:</p>
+        `<p>Use este código para redefinir sua senha no Ceifeiro:</p>
          <p style="font-size:28px;font-weight:700;letter-spacing:6px">${code}</p>
          <p>Ele vale por ${RESET_CODE_TTL_MINUTES} minutos e pode ser usado uma vez. Se você não pediu, ignore este email.</p>`)
         .catch(error => console.error('Falha ao enviar o código de recuperação:', error?.code || error?.message));

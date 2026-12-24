@@ -32,7 +32,7 @@ try {
       }
     }
     await connection.query('INSERT INTO user(cod_membro,nome,email,senha,birth,cargo,id_igreja) VALUES (?,?,?,?,?,?,(SELECT id_igreja FROM igreja WHERE nome = ?))',
-      ['STAGING-LEGACY', 'Usuário legado', 'staging-legacy@example.invalid', 'senha-legada', '2000-01-01', 'Obreiro', 'STAGING IGREJA A']);
+      ['STAGING-LEGACY', 'Usuário legado', 'staging-legacy@example.invalid', 'senha-legada', '2000-01-01', 'Ceifeiro', 'STAGING IGREJA A']);
     console.log('Fixture sintética criada.');
   } else if (process.argv[2] === 'inspect') {
     const tables = ['igreja', 'user', 'membro', 'departamentos', 'visitante', 'financas', 'saldo', 'pedidos', 'eventos', 'estoque', 'avisos'];
@@ -43,7 +43,7 @@ try {
     console.log(JSON.stringify({ database, counts, balances, reportOwnerNullable: column[0]?.IS_NULLABLE }));
   } else if (process.argv[2] === 'add-legacy') {
     await connection.query('INSERT INTO user(cod_membro,nome,email,senha,birth,cargo,id_igreja) VALUES (?,?,?,?,?,?,(SELECT id_igreja FROM igreja WHERE nome = ?))',
-      ['STG-MIGRATION', 'Migração de teste', 'staging-migration@example.invalid', 'senha-legada-2', '2000-01-01', 'Obreiro', 'STAGING IGREJA A']);
+      ['STG-MIGRATION', 'Migração de teste', 'staging-migration@example.invalid', 'senha-legada-2', '2000-01-01', 'Ceifeiro', 'STAGING IGREJA A']);
     console.log('Conta legada sintética para migration criada.');
   } else if (process.argv[2] === 'password-status') {
     const [rows] = await connection.query("SELECT COUNT(*) AS total, SUM(senha LIKE '$scrypt$%') AS migrated, SUM(senha NOT LIKE '$scrypt$%') AS legacy, SUM(senha IS NULL OR senha='') AS invalid FROM user");

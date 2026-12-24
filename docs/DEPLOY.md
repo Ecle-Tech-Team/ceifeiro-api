@@ -1,4 +1,4 @@
-# Obreiro Digital em produção numa máquina só (TrueNAS SCALE + Docker)
+# Ceifeiro em produção numa máquina só (TrueNAS SCALE + Docker)
 
 Banco, API, site, nginx, túnel da Cloudflare e backup rodam em containers num único `docker compose` (`deploy/compose.yaml`).
 
@@ -12,7 +12,7 @@ Nenhuma porta do roteador precisa ser aberta. Só o nginx publica uma porta (808
 
 | Serviço | O que faz | Dados persistentes |
 | --- | --- | --- |
-| `db` | MySQL 8.4. No primeiro start cria o schema completo (`docker/mysql/init.sql`) | volume `obreiro_db-data` |
+| `db` | MySQL 8.4. No primeiro start cria o schema completo (`docker/mysql/init.sql`) | volume `ceifeiro_db-data` |
 | `api` | API Express; só o nginx a alcança | — |
 | `frontend` | Site Next.js | — |
 | `nginx` | Entrada única: rede local e origem do túnel; cabeçalhos de segurança | — |
@@ -23,15 +23,15 @@ Nenhuma porta do roteador precisa ser aberta. Só o nginx publica uma porta (808
 
 ## 1. TrueNAS SCALE
 
-O TrueNAS SCALE 24.10 ou mais novo já traz Docker e Compose (Apps › Configuration › escolha o pool). O Obreiro roda como um projeto Compose comum, fora do catálogo de Apps, e volta sozinho depois de reiniciar (`restart: unless-stopped`). Os comandos `docker` precisam de `sudo` no TrueNAS.
+O TrueNAS SCALE 24.10 ou mais novo já traz Docker e Compose (Apps › Configuration › escolha o pool). O Ceifeiro roda como um projeto Compose comum, fora do catálogo de Apps, e volta sozinho depois de reiniciar (`restart: unless-stopped`). Os comandos `docker` precisam de `sudo` no TrueNAS.
 
 Pelo Shell do TrueNAS (System › Shell) ou por SSH:
 
 ```bash
 # uma vez: dataset próprio (aparece em Datasets) e os dois repositórios lado a lado
-sudo midclt call pool.dataset.create '{"name": "tank/obreiro", "share_type": "GENERIC"}'
-sudo chown "$USER" /mnt/tank/obreiro
-cd /mnt/tank/obreiro
+sudo midclt call pool.dataset.create '{"name": "tank/ceifeiro", "share_type": "GENERIC"}'
+sudo chown "$USER" /mnt/tank/ceifeiro
+cd /mnt/tank/ceifeiro
 git clone https://github.com/Ecle-Tech-Team/obreiro-digital-api.git
 git clone https://github.com/Ecle-Tech-Team/Obreiro-Digital.git
 ```
@@ -43,7 +43,7 @@ Repositório privado: o `git clone` pede usuário e senha. Use seu usuário do G
 ## 2. Configurar
 
 ```bash
-cd /mnt/tank/obreiro/obreiro-digital-api/deploy
+cd /mnt/tank/ceifeiro/obreiro-digital-api/deploy
 cp .env.example .env
 chmod 600 .env
 openssl rand -hex 32    # rode uma vez para cada segredo
@@ -52,7 +52,7 @@ openssl rand -hex 32    # rode uma vez para cada segredo
 Preencha o `deploy/.env` (cada item está comentado no arquivo):
 
 - `DB_PASSWORD`, `MYSQL_ROOT_PASSWORD`, `JWT_SECRET`: um valor novo do `openssl` para cada.
-- `APP_URL`: o endereço público (ex.: `https://obreiro.seudominio.com.br`). Para usar só na rede local, deixe vazio e `COMPOSE_PROFILES=` vazio.
+- `APP_URL`: o endereço público (ex.: `https://ceifeiro.seudominio.com.br`). Para usar só na rede local, deixe vazio e `COMPOSE_PROFILES=` vazio.
 - Email, para a recuperação de senha chegar: `EMAIL_CONTATO` e uma **senha de app** do Google em `SENHA_CONTATO` (Conta Google › Segurança › Verificação em duas etapas › Senhas de app). A senha normal da conta não funciona. Outro provedor: preencha `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER` e `SMTP_PASSWORD`.
 
 Com pouca memória, os limites `DB_MEM_LIMIT`, `API_MEM_LIMIT` e `FRONTEND_MEM_LIMIT` evitam disputar RAM com o ZFS. Os padrões somam cerca de 1,5 GB.
@@ -62,8 +62,8 @@ Com pouca memória, os limites `DB_MEM_LIMIT`, `API_MEM_LIMIT` e `FRONTEND_MEM_L
 Pré-requisito: um domínio gerenciado pela Cloudflare (plano gratuito).
 
 1. Cloudflare › **Zero Trust** › Networks › **Tunnels** › Create a tunnel › *Cloudflared*.
-2. Dê um nome (ex.: `obreiro`) e copie o **token** do comando de instalação (o texto longo depois de `--token`). Cole em `TUNNEL_TOKEN` no `.env`. Não instale nada no TrueNAS: o container `cloudflared` faz isso.
-3. Em **Public Hostname**: subdomínio `obreiro`, seu domínio, Service **HTTP** e URL **`nginx:80`**.
+2. Dê um nome (ex.: `ceifeiro`) e copie o **token** do comando de instalação (o texto longo depois de `--token`). Cole em `TUNNEL_TOKEN` no `.env`. Não instale nada no TrueNAS: o container `cloudflared` faz isso.
+3. Em **Public Hostname**: subdomínio `ceifeiro`, seu domínio, Service **HTTP** e URL **`nginx:80`**.
 4. Use o mesmo endereço em `APP_URL` e deixe `COMPOSE_PROFILES=public`.
 
 Pelo túnel o acesso é HTTPS e o cookie de sessão vai com `Secure`. Na rede local (`http://truenas:8080`) vai sem, porque é HTTP. Isso é automático (`COOKIE_SECURE=auto`).
@@ -71,7 +71,7 @@ Pelo túnel o acesso é HTTPS e o cookie de sessão vai com `Secure`. Na rede lo
 ## 4. Subir
 
 ```bash
-cd /mnt/tank/obreiro/obreiro-digital-api/deploy
+cd /mnt/tank/ceifeiro/obreiro-digital-api/deploy
 sudo docker compose up -d --build
 sudo docker compose ps
 curl -fsS http://localhost:8080/api/health    # {"status":"ok"}
@@ -81,26 +81,45 @@ O primeiro build leva alguns minutos. Depois, abra `http://<ip-do-truenas>:8080`
 
 ## 5. Backups
 
-Todo dia às 03:30 (`BACKUP_AT`), `deploy/backups/obreiro-AAAA-MM-DD-HHMM.sql.gz`, guardando os últimos `BACKUP_KEEP_DAYS` dias.
+Todo dia às 03:30 (`BACKUP_AT`), `deploy/backups/ceifeiro-AAAA-MM-DD-HHMM.sql.gz`, guardando os últimos `BACKUP_KEEP_DAYS` dias.
 
 ```bash
 sudo docker compose exec backup bash /backup/backup.sh   # testar agora
 ls -lh backups/
 ```
 
-Como a pasta fica no dataset `tank/obreiro`, ela entra nos snapshots do TrueNAS (Data Protection › Periodic Snapshot Tasks) e pode ir para outro disco ou para a nuvem (Cloud Sync Tasks). Um backup que só existe no servidor some junto com ele.
+Como a pasta fica no dataset `tank/ceifeiro`, ela entra nos snapshots do TrueNAS (Data Protection › Periodic Snapshot Tasks) e pode ir para outro disco ou para a nuvem (Cloud Sync Tasks). Um backup que só existe no servidor some junto com ele.
 
 Restaurar, com cuidado: sobrescreve os dados atuais.
 
 ```bash
-gunzip -c backups/obreiro-AAAA-MM-DD-HHMM.sql.gz \
+gunzip -c backups/ceifeiro-AAAA-MM-DD-HHMM.sql.gz \
   | sudo docker compose exec -T db sh -c 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"'
 ```
+
+## Ver o banco do servidor
+
+O MySQL não fica exposto na rede. Para abrir no DBeaver do seu computador, publique a porta só dentro do servidor (`127.0.0.1`) e chegue nela por um túnel SSH. No `deploy/compose.override.yaml` do servidor (o git ignora esse arquivo):
+
+```yaml
+services:
+  db:
+    ports:
+      - "127.0.0.1:3317:3306"
+```
+
+```bash
+sudo docker compose up -d db
+```
+
+No DBeaver: Nova conexão › MySQL, aba **SSH** com o host do servidor e o usuário do SSH (`truenas_admin`); na aba principal, `localhost`, porta `3317`, `DB_USER` e `DB_PASSWORD` do `deploy/.env` do servidor, e em Driver properties `allowPublicKeyRetrieval=true`. Sem DBeaver, o túnel também pode ser aberto à mão: `ssh -L 3317:127.0.0.1:3317 truenas_admin@<servidor>` e depois conectar em `localhost:3317`.
+
+São dados reais: prefira só consultar, e faça um backup antes de qualquer alteração.
 
 ## 6. Atualizar
 
 ```bash
-cd /mnt/tank/obreiro
+cd /mnt/tank/ceifeiro
 git -C obreiro-digital-api pull
 git -C Obreiro-Digital pull
 cd obreiro-digital-api/deploy

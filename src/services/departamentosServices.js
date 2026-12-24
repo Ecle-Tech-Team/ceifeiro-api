@@ -27,12 +27,16 @@ async function selectDepartamento(id_igreja) {
             d.birth,
             d.data_congresso,
             d.id_igreja,
+            d.tipo,
+            r.id_membro AS id_regente,
+            (SELECT rm.nome FROM membro rm WHERE rm.id_membro = r.id_membro) AS regente,
             COUNT(m.id_membro) AS qtd_membros
         FROM departamentos d
         LEFT JOIN membro m 
             ON m.id_departamento = d.id_departamento
+        LEFT JOIN departamento_regente r ON r.id_departamento = d.id_departamento AND r.id_igreja = d.id_igreja
         WHERE d.id_igreja = ?
-        GROUP BY d.id_departamento, d.nome, d.birth, d.data_congresso, d.id_igreja
+        GROUP BY d.id_departamento, d.nome, d.birth, d.data_congresso, d.id_igreja, d.tipo, r.id_membro
     `;
 
     const conn = await banco.connect();
@@ -45,6 +49,31 @@ async function selectDepartamento(id_igreja) {
     } finally {
         await conn.end();
     }
+}
+
+// App do membro: departamento de louvor vira grupo; o regente precisa ser do próprio departamento.
+export class DepartamentoAppError extends Error {}
+async function setApp(id_departamento, id_igreja, tipo, id_regente) {
+    if (!['geral', 'louvor'].includes(tipo)) throw new DepartamentoAppError('Tipo de departamento inválido.');
+    const conn = await banco.connect();
+    try {
+        await conn.beginTransaction();
+        try {
+            const [[dep]] = await conn.query('SELECT id_departamento FROM departamentos WHERE id_departamento = ? AND id_igreja = ? FOR UPDATE', [id_departamento, id_igreja]);
+            if (!dep) throw new DepartamentoAppError('Departamento não encontrado.');
+            await conn.query('UPDATE departamentos SET tipo = ? WHERE id_departamento = ?', [tipo, id_departamento]);
+            if (tipo === 'geral' || id_regente == null) {
+                await conn.query('DELETE FROM departamento_regente WHERE id_departamento = ? AND id_igreja = ?', [id_departamento, id_igreja]);
+            } else {
+                const [[m]] = await conn.query('SELECT id_membro FROM membro WHERE id_membro = ? AND id_igreja = ? AND id_departamento = ?', [id_regente, id_igreja, id_departamento]);
+                if (!m) throw new DepartamentoAppError('O regente precisa ser um membro deste departamento.');
+                const [[outro]] = await conn.query('SELECT id_departamento FROM departamento_regente WHERE id_membro = ? AND id_departamento <> ?', [id_regente, id_departamento]);
+                if (outro) throw new DepartamentoAppError('Esta pessoa já é regente de outro departamento.');
+                await conn.query('INSERT INTO departamento_regente (id_departamento, id_igreja, id_membro) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE id_membro = VALUES(id_membro)', [id_departamento, id_igreja, id_regente]);
+            }
+            await conn.commit();
+        } catch (error) { await conn.rollback(); throw error; }
+    } finally { await conn.end(); }
 }
 
 async function getIgrejas() {
@@ -102,4 +131,4 @@ async function selectDepartamentosPorMatriz(id_matriz) {
   }
 }
 
-export default {createDepartamentos, updateDepartamento, selectDepartamento, getIgrejas, selectDepartamentoOnly, selectDepartamentosPorMatriz};
+export default {createDepartamentos, updateDepartamento, selectDepartamento, getIgrejas, selectDepartamentoOnly, selectDepartamentosPorMatriz, setApp};

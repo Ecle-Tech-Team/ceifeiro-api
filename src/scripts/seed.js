@@ -10,12 +10,12 @@ import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import { hashPassword } from '../helpers/password.js';
 
-export const DEMO_PASSWORD = 'obreiro-demo-123';
+export const DEMO_PASSWORD = 'ceifeiro-demo-123';
 export const DEMO_USERS = [
   { email: 'pastor.matriz@demo.invalid', nome: 'Daniel Moreira', cargo: 'Pastor Matriz', igreja: 'matriz' },
-  { email: 'obreiro.matriz@demo.invalid', nome: 'Ana Ribeiro', cargo: 'Obreiro Matriz', igreja: 'matriz' },
+  { email: 'ceifeiro.matriz@demo.invalid', nome: 'Ana Ribeiro', cargo: 'Ceifeiro Matriz', igreja: 'matriz' },
   { email: 'pastor.filial@demo.invalid', nome: 'Samuel Araújo', cargo: 'Pastor', igreja: 'vilaNova' },
-  { email: 'obreiro.filial@demo.invalid', nome: 'Paulo Mendes', cargo: 'Obreiro', igreja: 'vilaNova' },
+  { email: 'ceifeiro.filial@demo.invalid', nome: 'Paulo Mendes', cargo: 'Ceifeiro', igreja: 'vilaNova' },
 ];
 
 const pad = n => String(n).padStart(2, '0');
@@ -39,10 +39,12 @@ export async function seed(db, { log = console.log } = {}) {
       return r.insertId;
     };
     const ids = {};
-    ids.matriz = await igreja('Igreja Esperança — Sede', '01', null, { cnpj: '12.345.678/0001-90', fundacao: '1998-03-15', cep: '01001000', endereco: 'Praça da Sé, 100', bairro: 'Sé' });
-    ids.vilaNova = await igreja('Congregação Vila Nova', '02', ids.matriz, { cnpj: '12.345.678/0002-71', fundacao: '2009-04-18', cep: '04800000', endereco: 'Rua das Oliveiras, 120', bairro: 'Jardim Esperança' });
+    ids.matriz = await igreja('Igreja Esperança — Sede', '01', null, { cnpj: '12.345.678/0001-95', fundacao: '1998-03-15', cep: '01001000', endereco: 'Praça da Sé, 100', bairro: 'Sé' });
+    // Matriz no teste grátis, com 10 dias restantes: a faixa de aviso aparece nas telas.
+    await db.query("INSERT INTO assinaturas (id_igreja, status, teste_fim) VALUES (?, 'teste', UTC_TIMESTAMP() + INTERVAL 10 DAY)", [ids.matriz]);
+    ids.vilaNova = await igreja('Congregação Vila Nova', '02', ids.matriz, { cnpj: '12.345.678/0002-76', fundacao: '2009-04-18', cep: '04800000', endereco: 'Rua das Oliveiras, 120', bairro: 'Jardim Esperança' });
     // Filial sem pastor: serve para testar o convite (Igrejas > filial > Convidar pastor).
-    ids.monteSiao = await igreja('Congregação Monte Sião', '03', ids.matriz, { cnpj: '12.345.678/0003-52', fundacao: '2015-08-02', cep: '02010000', endereco: 'Av. Monte Sião, 45', bairro: 'Santana' });
+    ids.monteSiao = await igreja('Congregação Monte Sião', '03', ids.matriz, { cnpj: '12.345.678/0003-57', fundacao: '2015-08-02', cep: '02010000', endereco: 'Av. Monte Sião, 45', bairro: 'Santana' });
 
     const senha = await hashPassword(DEMO_PASSWORD);
     let cod = 1;
@@ -99,7 +101,7 @@ export async function seed(db, { log = console.log } = {}) {
 
     for (const [titulo, conteudo, dias, igr, global] of [
       ['Campanha do agasalho', 'Traga roupas e cobertores em bom estado até o fim do mês. As doações vão para a comunidade do Jardim Esperança.', -1, 'matriz', true],
-      ['Reunião de obreiros', 'Sábado às 15h, na sala 2. Pauta: escala do mês e preparação do congresso.', -3, 'matriz', false],
+      ['Reunião de ceifeiros', 'Sábado às 15h, na sala 2. Pauta: escala do mês e preparação do congresso.', -3, 'matriz', false],
       ['Novo horário da escola bíblica', 'A partir deste domingo a EBD começa às 9h.', -8, 'matriz', true],
       ['Limpeza do templo', 'Precisamos de voluntários na sexta à noite.', -2, 'vilaNova', false],
     ]) {
@@ -113,6 +115,9 @@ export async function seed(db, { log = console.log } = {}) {
       ['Entrada', 'Oferta Especial', '800.00', 'Oferta para o congresso', -12, 'matriz'],
       ['Saída', 'Contribuição para Obras', '2100.00', 'Reforma do telhado', -9, 'matriz'],
       ['Saída', 'Contribuição para Missões', '600.00', 'Missionários no Nordeste', -15, 'matriz'],
+      ['Saída', 'Aluguel e contas', '1180.00', 'Conta de luz e água', -8, 'matriz'],
+      ['Saída', 'Manutenção e limpeza', '320.00', 'Produtos de limpeza', -18, 'matriz'],
+      ['Saída', 'Eventos', '740.00', 'Lanche do congresso', -11, 'matriz'],
       ['Entrada', 'Dízimo', '4620.00', 'Dízimos do mês anterior', -33, 'matriz'],
       ['Entrada', 'Oferta Simples', '1105.00', 'Ofertas do mês anterior', -36, 'matriz'],
       ['Saída', 'Contribuição para Obras', '950.00', 'Pintura do salão', -40, 'matriz'],

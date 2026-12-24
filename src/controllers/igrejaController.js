@@ -4,13 +4,16 @@ import verifyJWT from '../middlewares/jwt.js';
 import { generateRegistrationToken } from '../helpers/userFeatures.js';
 import securityRepository from '../repository/securityRepository.js';
 import filiais, { FilialError } from '../services/filialServices.js';
+import { LimiteError } from '../services/limitesServices.js';
 
 const routes = express.Router();
 
 routes.post('/', async (request, response) => {
     try {
-        const { nome, cnpj, data_fundacao, setor, ministerio, cep, endereco, bairro, cidade, id_matriz} = request.body;
+        const { nome, cnpj, data_fundacao, setor, ministerio, cep, endereco, bairro, cidade, id_matriz, termos_versao } = request.body;
         if (id_matriz) return response.status(403).json({ message: 'Vínculo com matriz requer autorização.' });
+        // Cadastro público da igreja: precisa do aceite dos termos e do contrato de tratamento de dados.
+        if (typeof termos_versao !== 'string' || !/^[\w.-]{1,20}$/.test(termos_versao)) return response.status(400).json({ message: 'Aceite os termos de uso para continuar.' });
 
         if (!nome || !cnpj || !data_fundacao || !ministerio || !cep || !endereco || !bairro || !cidade) {
           return response.status(400).json({ message: 'Preencha os campos obrigatórios da igreja.' });
@@ -23,7 +26,7 @@ routes.post('/', async (request, response) => {
           }
         }
 
-        const id_igreja = await db.createIgreja(nome, cnpj, data_fundacao, setor, ministerio, cep, endereco, bairro, cidade, id_matriz || null);
+        const id_igreja = await db.createIgreja(nome, cnpj, data_fundacao, setor, ministerio, cep, endereco, bairro, cidade, id_matriz || null, termos_versao);
         response.status(201).json({ message: 'Cadastro da igreja realizado com sucesso.', id_igreja, nome, registration_token: generateRegistrationToken(id_igreja) });
     } catch (error) {
         response.status(500).send('Erro interno.');
@@ -37,6 +40,7 @@ routes.post('/filial', async (request, response) => {
         response.status(201).json({ message: 'Filial cadastrada.', id_igreja });
     } catch (error) {
         if (error instanceof FilialError) return response.status(error.status).json({ message: error.message });
+        if (error instanceof LimiteError) return response.status(error.status).json({ code: error.code, message: error.message });
         response.status(500).json({ message: 'Erro interno.' });
     }
 });

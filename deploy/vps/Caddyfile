@@ -1,0 +1,23 @@
+# Entrada HTTPS da API. O caddy pede e renova o certificado (Let's Encrypt) sozinho,
+# desde que o DNS de API_DOMAIN aponte para esta VPS e as portas 80 e 443 estejam abertas.
+# Ele também envia à API o IP real do visitante e X-Forwarded-Proto: https.
+{
+	email {$ACME_EMAIL}
+}
+
+{$API_DOMAIN} {
+	encode zstd gzip
+
+	request_body {
+		max_size 1MB
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		-Server
+	}
+
+	reverse_proxy api:3333
+}
+

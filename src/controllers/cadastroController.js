@@ -62,11 +62,11 @@ routes.put('/:id_user', verifyJWT, async (request, response) => {
                 'Seu email foi alterado',
                 `
                     <div style="font-family: Arial, sans-serif; padding: 20px;">
-                        <h2 style="color: #15616D;">Confirmação de Alteração de Email</h2>
+                        <h2 style="color: #2D6A4F;">Confirmação de Alteração de Email</h2>
                         <p>Olá,</p>
                         <p>Informamos que o email da sua conta foi alterado com sucesso.</p>
                         <p>Se você não reconhece essa alteração, entre em contato com o suporte imediatamente.</p>
-                        <h4 style="color: #15616D;">Atenciosamente,<br>Equipe Obreiro Digital</h4>
+                        <h4 style="color: #2D6A4F;">Atenciosamente,<br>Equipe Ceifeiro</h4>
                         <br/>
                         <p style="font-size: 12px; color: #888;">Este é um email automático, por favor, não responda.</p>
                     </div>
@@ -80,11 +80,11 @@ routes.put('/:id_user', verifyJWT, async (request, response) => {
                 'Sua senha foi alterada',
                 `
                     <div style="font-family: Arial, sans-serif; padding: 20px;">
-                        <h2 style="color: #15616D;">Confirmação de Alteração de Senha</h2>
+                        <h2 style="color: #2D6A4F;">Confirmação de Alteração de Senha</h2>
                         <p>Olá,</p>
                         <p>Informamos que a senha da sua conta foi alterada com sucesso.</p>
                         <p>Se você não reconhece essa alteração, entre em contato com o suporte imediatamente.</p>
-                        <h4 style="color: #15616D;">Atenciosamente,<br>Equipe Obreiro Digital</h4>
+                        <h4 style="color: #2D6A4F;">Atenciosamente,<br>Equipe Ceifeiro</h4>
                         <br/>
                         <p style="font-size: 12px; color: #888;">Este é um email automático, por favor, não responda.</p>
                     </div>
@@ -127,7 +127,7 @@ routes.get('/', verifyJWT, async (request, response) => {
     }
 });
 
-routes.get('/obreiros/:id_igreja', verifyJWT, async (request, response) => {
+routes.get('/ceifeiros/:id_igreja', verifyJWT, async (request, response) => {
     try {
         const { id_igreja } = request.params;
         const consult = await db.selectUserIdIgreja(id_igreja);

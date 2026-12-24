@@ -63,7 +63,7 @@ test('HTTP e MySQL: isolamento A/B, identidade e transação financeira', { skip
       memberIds.push(member.insertId);
     }
     const [a,b] = churchIds.slice(-2);
-    const [legacy] = await db.query('INSERT INTO user(cod_membro,nome,email,senha,birth,cargo,id_igreja) VALUES (?,?,?,?,?,?,?)', ['legacy', 'Legado', `legacy-${Date.now()}@example.invalid`, 'senha-legada', '2000-01-01', 'Obreiro', a]);
+    const [legacy] = await db.query('INSERT INTO user(cod_membro,nome,email,senha,birth,cargo,id_igreja) VALUES (?,?,?,?,?,?,?)', ['legacy', 'Legado', `legacy-${Date.now()}@example.invalid`, 'senha-legada', '2000-01-01', 'Ceifeiro', a]);
     assert.ok((await migratePasswords(applicationDatabase)) >= 1);
     const [[migrated]] = await db.query('SELECT senha FROM user WHERE id_user = ?', [legacy.insertId]);
     assert.match(migrated.senha, /^\$scrypt\$/);
@@ -99,7 +99,7 @@ test('HTTP e MySQL: isolamento A/B, identidade e transação financeira', { skip
     // Único pastor da igreja A não pode se excluir nem se rebaixar.
     const lastDelete = await call('DELETE', `/cadastro/${userIds[0].id}`, tokenA);
     assert.equal(lastDelete.status, 409); assert.match(lastDelete.body.message, /pelo menos um pastor/);
-    assert.equal((await call('PUT', `/cadastro/${userIds[0].id}`, tokenA, { cargo: 'Obreiro' })).status, 409);
+    assert.equal((await call('PUT', `/cadastro/${userIds[0].id}`, tokenA, { cargo: 'Ceifeiro' })).status, 409);
     // Celular com DDD e formatado é aceito e guardado só com dígitos; número inválido recebe 400.
     const memberWithPhone = await call('POST', '/membro', tokenA, { cod_membro: 'tel', nome: 'Membro Celular', numero: '(11) 98765-4321', birth: '2000-01-01', novo_convertido: 'Não' });
     assert.equal(memberWithPhone.status, 201, JSON.stringify(memberWithPhone.body));
@@ -138,7 +138,7 @@ test('HTTP e MySQL: isolamento A/B, identidade e transação financeira', { skip
     const visitors = await call('GET', '/visitante/membros', tokenA);
     assert.equal(visitors.status, 201);
     assert(visitors.body.every(row => row.id_igreja === a));
-    const usersB = await call('GET', `/cadastro/obreiros/${b}`, tokenA);
+    const usersB = await call('GET', `/cadastro/ceifeiros/${b}`, tokenA);
     assert.equal(usersB.status, 403);
     await db.query('UPDATE user SET senha = ? WHERE id_user = ?', [await hashPassword('senha-nova-para-teste'), userIds[0].id]);
     assert.equal((await call('GET', `/financas/${a}`, tokenA)).status, 401);

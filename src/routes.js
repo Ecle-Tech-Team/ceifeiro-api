@@ -15,6 +15,14 @@ import recLogin from './controllers/recoverLogin.js';
 import aviso from './controllers/avisosController.js';
 import mover from  './controllers/movimentacaoController.js';
 import convite from './controllers/conviteController.js';
+import assinatura from './controllers/assinaturaController.js';
+import webhooks from './controllers/webhookController.js';
+import auditoria from './controllers/auditoriaController.js';
+import cartas from './controllers/cartasController.js';
+import orcamento from './controllers/orcamentoController.js';
+import escalas from './controllers/escalasController.js';
+import visitas from './controllers/visitasController.js';
+import acesso from './controllers/acessoController.js';
 
 const route = express();
 
@@ -34,6 +42,14 @@ route.use('/report', report);
 route.use('/avisos', aviso);
 route.use('/mover', mover)
 route.use('/convite', convite);
+route.use('/assinatura', assinatura);
+route.use('/webhooks', webhooks);
+route.use('/auditoria', auditoria);
+route.use('/carta', cartas);
+route.use('/orcamento', orcamento);
+route.use('/escala', escalas);
+route.use('/visita', visitas);
+route.use('/acesso', acesso);
 
 //http://localhost:3333/(routes)
 

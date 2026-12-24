@@ -1,4 +1,4 @@
-# Obreiro Digital numa máquina só (TrueNAS SCALE ou qualquer Linux com Docker).
+# Ceifeiro numa máquina só (TrueNAS SCALE ou qualquer Linux com Docker).
 #
 #   Pastas lado a lado:  <base>/obreiro-digital-api  e  <base>/Obreiro-Digital
 #   cd <base>/obreiro-digital-api/deploy && cp .env.example .env   # preencha (docs/DEPLOY.md)
@@ -12,7 +12,7 @@
 #   cloudflared endereço público HTTPS pelo Cloudflare Tunnel (perfil "public")
 #   backup      dump diário do banco em ./backups (gzip), guardando BACKUP_KEEP_DAYS dias
 
-name: obreiro
+name: ceifeiro
 
 x-restart: &restart
   restart: unless-stopped
@@ -23,8 +23,8 @@ services:
     image: mysql:8.4.8
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?defina no .env}
-      MYSQL_DATABASE: ${DB_NAME:-obreiro_digital}
-      MYSQL_USER: ${DB_USER:-obreiro}
+      MYSQL_DATABASE: ${DB_NAME:-ceifeiro}
+      MYSQL_USER: ${DB_USER:-ceifeiro}
       MYSQL_PASSWORD: ${DB_PASSWORD:?defina no .env}
       TZ: America/Sao_Paulo
     command: ["--innodb-buffer-pool-size=${DB_BUFFER_POOL:-256M}"]
@@ -43,15 +43,15 @@ services:
     <<: *restart
     build:
       context: ..
-    image: obreiro-api
+    image: ceifeiro-api
     mem_limit: ${API_MEM_LIMIT:-256m}
     environment:
       NODE_ENV: production
       API_PORT: 3333
       DB_HOST: db
       DB_PORT: 3306
-      DB_NAME: ${DB_NAME:-obreiro_digital}
-      DB_USER: ${DB_USER:-obreiro}
+      DB_NAME: ${DB_NAME:-ceifeiro}
+      DB_USER: ${DB_USER:-ceifeiro}
       DB_PASSWORD: ${DB_PASSWORD:?defina no .env}
       JWT_SECRET: ${JWT_SECRET:?defina no .env}
       # O site chama a API no mesmo endereço (/api): a própria origem já é aceita.
@@ -67,6 +67,17 @@ services:
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      # Cobrança da assinatura (docs/ASSINATURA.md). Chave de teste: $aact_hmlg_...; real: $aact_prod_...
+      ASAAS_API_KEY: ${ASAAS_API_KEY:-}
+      # Retenção LGPD em meses (0 desliga): visitantes sem nova visita, relatos de problema, registro de atividades.
+      RETENCAO_VISITANTES_MESES: ${RETENCAO_VISITANTES_MESES:-24}
+      RETENCAO_BUGS_MESES: ${RETENCAO_BUGS_MESES:-12}
+      RETENCAO_AUDITORIA_MESES: ${RETENCAO_AUDITORIA_MESES:-24}
+      RETENCAO_PEDIDOS_DIAS: ${RETENCAO_PEDIDOS_DIAS:-90}
+      RETENCAO_NOTIFICACOES_MESES: ${RETENCAO_NOTIFICACOES_MESES:-6}
+      # Hinário do app do membro: API pública do projeto Adoração (ex.: http://adoracao-api:3333). Vazio = sem hinos.
+      ADORACAO_API_URL: ${ADORACAO_API_URL:-}
+      ASAAS_WEBHOOK_TOKEN: ${ASAAS_WEBHOOK_TOKEN:-}
       TZ: America/Sao_Paulo
     expose:
       - "3333"
@@ -82,7 +93,9 @@ services:
       args:
         # Caminho relativo: o mesmo build funciona pela rede local e pelo domínio.
         NEXT_PUBLIC_API_URL: /api
-    image: obreiro-frontend
+        # E-mail do encarregado de dados mostrado nos termos (vazio: aponta para "Reportar problema").
+        NEXT_PUBLIC_CONTATO_PRIVACIDADE: ${CONTATO_PRIVACIDADE:-}
+    image: ceifeiro-frontend
     mem_limit: ${FRONTEND_MEM_LIMIT:-384m}
     expose:
       - "3000"
@@ -121,8 +134,8 @@ services:
     image: mysql:8.4.8
     entrypoint: ["bash", "/backup/loop.sh"]
     environment:
-      DB_NAME: ${DB_NAME:-obreiro_digital}
-      DB_USER: ${DB_USER:-obreiro}
+      DB_NAME: ${DB_NAME:-ceifeiro}
+      DB_USER: ${DB_USER:-ceifeiro}
       DB_PASSWORD: ${DB_PASSWORD:?defina no .env}
       BACKUP_AT: ${BACKUP_AT:-03:30}
       BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}

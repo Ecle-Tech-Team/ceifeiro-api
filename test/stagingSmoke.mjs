@@ -38,7 +38,7 @@ try {
   const forged = jwt.sign({ infoUser: { id_login: loginA.data.user.id_user, id_igreja: a.id_igreja } }, 'unrelated-staging-secret-with-enough-length', { algorithm: 'HS256' });
   assert.equal((await request(`/financas/${a.id_igreja}`, { token: forged })).status, 401);
   const modules = [
-    ['usuários', '/cadastro/obreiros/'], ['membros', '/membro/igreja/'], ['departamentos', '/departamento/'],
+    ['usuários', '/cadastro/ceifeiros/'], ['membros', '/membro/igreja/'], ['departamentos', '/departamento/'],
     ['visitantes', '/visitante/'], ['finanças', '/financas/'], ['estoque', '/estoque/'],
     ['pedidos', '/pedido/'], ['eventos', '/evento/'], ['avisos', '/avisos/'], ['igrejas', '/igreja/'],
   ];

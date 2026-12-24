@@ -3,12 +3,14 @@ const recordTables = Object.freeze({
   departamento: ['departamentos', 'id_departamento'], estoque: ['estoque', 'id_produto'],
   pedido: ['pedidos', 'id_pedido'], evento: ['eventos', 'id_evento'],
   avisos: ['avisos', 'id_aviso'], financas: ['financas', 'id_financas'],
+  visitante: ['visitante', 'id_visitante'],
 });
 
 const isId = value => /^(?:[1-9]\d*)$/.test(String(value ?? ''));
 const pastor = user => user.cargo === 'Pastor' || user.cargo === 'Pastor Matriz';
-const matriz = user => user.cargo === 'Pastor Matriz' || user.cargo === 'Obreiro Matriz';
+const matriz = user => user.cargo === 'Pastor Matriz' || user.cargo === 'Ceifeiro Matriz';
 import { verifyRegistrationToken } from '../helpers/userFeatures.js';
+import { situacao, leitura } from '../helpers/assinatura.js';
 
 export function createSecurityGate(repository) {
   return async (request, response, next) => {
@@ -16,6 +18,8 @@ export function createSecurityGate(repository) {
       const parts = request.path.split('/').filter(Boolean);
       const [module, first, second] = parts;
       if (!module || (module === 'login' && first !== 'logout') || module === 'cep' || module === 'recuperarLogin') return next();
+      // Webhook do Asaas: o próprio controller confere o token do provedor.
+      if (module === 'webhooks' && request.method === 'POST' && first === 'asaas' && parts.length === 2) return next();
       // Cadastro público de igreja: só o caminho exato /igreja (filiais exigem login).
       if (module === 'igreja' && request.method === 'POST' && parts.length === 1 && !request.user) return next();
       if (module === 'convite' && request.method === 'POST' && first === 'validar' && parts.length === 2) return next();
@@ -43,6 +47,14 @@ export function createSecurityGate(repository) {
       }
       request.user = { ...request.user, ...user };
       if (module === 'login' && first === 'logout') return next();
+      // Assinatura vencida: a igreja só consulta. Continuam abertos a tela de assinatura, o relato de
+      // erro e a troca dos dados da própria conta (ex.: senha).
+      const propriaConta = module === 'cadastro' && request.method === 'PUT' && Number(first) === Number(user.id_user);
+      if (!leitura(request.method) && module !== 'assinatura' && module !== 'report' && !propriaConta && repository.getSubscription) {
+        if (situacao(await repository.getSubscription(user.id_igreja)).acesso === 'leitura') {
+          return response.status(402).json({ code: 'ASSINATURA_INATIVA', message: 'A assinatura do Ceifeiro desta igreja não está ativa. Dá para consultar tudo, mas não criar, editar ou excluir.' });
+        }
+      }
       const own = Number(user.id_igreja);
       const allowedChurch = async (id, allowBranch = false) => {
         if (!isId(id)) return false;
@@ -60,8 +72,15 @@ export function createSecurityGate(repository) {
       };
       if (module === 'financas') {
         if (!pastor(user)) return deny();
+        // Informes: a igreja vem da sessão; ao marcar o envio, o membro precisa ser da igreja do usuário.
+        if (first === 'informes') {
+          if (request.method === 'GET' && parts.length === 3) return next();
+          if (request.method === 'POST' && parts.length === 5 && parts[4] === 'envio') return record('membro', parts[3]);
+          return deny();
+        }
         if (request.method === 'POST') return sameChurch(request.body.id_igreja);
         if (first === 'saldo') return sameChurch(second);
+        if (request.method === 'GET' && first === 'recibo') return parts.length === 3 ? record('financas', second) : deny();
         if (request.method === 'GET') return sameChurch(first);
         if (request.method === 'PUT') {
           if (!await allowedChurch(second) || !isId(first)) return deny();
@@ -74,7 +93,7 @@ export function createSecurityGate(repository) {
           if (request.body.cargo?.includes('Matriz') && !matriz(user)) return deny();
           return next();
         }
-        if (first === 'obreiros') return sameChurch(second);
+        if (first === 'ceifeiros') return sameChurch(second);
         if (first === 'matriz') return await allowedChurch(second, true) ? next() : deny();
         if (request.method === 'GET' && parts.length === 1) return next();
         if (request.method === 'PUT' || request.method === 'DELETE') {
@@ -98,11 +117,15 @@ export function createSecurityGate(repository) {
         return record(table, id, true);
       }
       if (module === 'visitante') {
+        // Acompanhamento: a lista usa a igreja da sessão; o contato precisa ser de visitante da própria igreja.
+        if (request.method === 'GET' && first === 'acompanhamento') return parts.length === 2 ? next() : deny();
+        if (request.method === 'POST' && second === 'contato') return parts.length === 3 ? record('visitante', first) : deny();
         if (request.method === 'POST') {
           if (!await allowedChurch(request.body.id_igreja)) return deny();
           if (request.body.convidado_por && Number(await repository.getOwner('membro', request.body.convidado_por)) !== own) return deny();
           return next();
         }
+        if (request.method === 'DELETE') return parts.length === 2 ? record('visitante', first) : deny();
         if (first === 'count') return sameChurch(second);
         if (first === 'membros' || first === 'igreja') return next();
         return sameChurch(first);
@@ -139,11 +162,17 @@ export function createSecurityGate(repository) {
       }
       if (module === 'departamento' || module === 'membro' || module === 'estoque' || module === 'pedido' || module === 'evento' || module === 'avisos') {
         if (module === 'departamento' && request.method === 'GET' && parts.length === 1) return next();
+        if (module === 'departamento' && request.method === 'PUT' && parts.length === 3 && second === 'app') return pastor(user) ? record('departamentos', first) : deny();
         if ((module === 'evento' || module === 'avisos') && request.method === 'POST' && request.body.is_global && user.cargo !== 'Pastor Matriz') return deny();
         if ((module === 'evento' || module === 'avisos') && ['PUT', 'DELETE'].includes(request.method) && !pastor(user)) return deny();
         if (module === 'membro' && request.method === 'POST' && request.body.id_departamento && Number(await repository.getOwner('departamentos', request.body.id_departamento)) !== own) return deny();
+        if (module === 'membro' && request.method === 'POST' && request.body.id_visitante != null && Number(await repository.getOwner('visitante', request.body.id_visitante)) !== own) return deny();
         if (request.method === 'POST') return next();
         if (module === 'membro' && first === 'membro' && second === 'igreja') return next();
+        // Aniversariantes: a rota usa a igreja do próprio usuário.
+        if (module === 'membro' && request.method === 'GET' && first === 'aniversariantes' && parts.length === 3) return next();
+        // Exportar os dados do membro: só pastor (inclui contribuições) e só membro da própria igreja.
+        if (module === 'membro' && request.method === 'GET' && second === 'dados') return parts.length === 3 && pastor(user) ? record('membro', first) : deny();
         if (first === 'igreja' && second && module === 'membro') return sameChurch(second);
         if (first === 'count') return sameChurch(parts.at(-1));
         if (first === 'semana') {
@@ -163,7 +192,68 @@ export function createSecurityGate(repository) {
         if (request.method === 'PUT' || request.method === 'DELETE') return record(recordTables[module][0], first);
       }
       // Rotas que usam apenas a identidade do próprio usuário (request.user).
+      if (module === 'assinatura') {
+        if (request.method === 'GET' && (parts.length === 1 || (parts.length === 2 && first === 'planos'))) return next();
+        // Contratar, cancelar e ver faturas: só o Pastor Matriz da própria matriz.
+        const gerente = async () => user.cargo === 'Pastor Matriz' && (await repository.getChurch(own))?.id_matriz == null;
+        if (request.method === 'GET' && parts.length === 2 && first === 'faturas') return await gerente() ? next() : deny();
+        if (request.method === 'POST' && parts.length === 2 && (first === 'checkout' || first === 'cancelar')) return await gerente() ? next() : deny();
+        return deny();
+      }
       if (module === 'report' && request.method === 'POST' && parts.length === 1) return next();
+      // Cartas: só pastor (a carta sai com a assinatura dele); a igreja vem da sessão e o membro precisa ser dela.
+      // Orçamento: só pastores, como o Financeiro; a igreja vem da sessão.
+      if (module === 'orcamento') {
+        if (!pastor(user) || parts.length !== 2) return deny();
+        if (request.method === 'GET') return next();
+        if (request.method === 'PUT' && /^\d{4}$/.test(first)) return next();
+        return deny();
+      }
+      if (module === 'carta') {
+        if (!pastor(user) || parts.length !== 1) return deny();
+        if (request.method === 'GET') return next();
+        if (request.method === 'POST') return record('membro', request.body.id_membro);
+        return deny();
+      }
+      // Escalas: a igreja vem da sessão e o serviço confere cada linha e cada membro contra ela.
+      // "minhas" é do próprio obreiro (qualquer cargo); montar e ajustar a escala é do pastor.
+      if (module === 'escala') {
+        if (first === 'minhas') {
+          if (request.method === 'GET' && parts.length === 2) return next();
+          if (request.method === 'PUT' && parts.length === 3 && isId(second)) return next();
+          if (request.method === 'PUT' && parts.length === 4 && second === 'visita' && isId(parts[3])) return next();
+          return deny();
+        }
+        if (!pastor(user)) return deny();
+        if (parts.length === 1 && ['GET', 'POST'].includes(request.method)) return next();
+        if (first === 'item' && isId(second)) {
+          if (parts.length === 3 && ['PUT', 'DELETE'].includes(request.method)) return next();
+          if (parts.length === 4 && request.method === 'GET' && parts[3] === 'substitutos') return next();
+          if (parts.length === 4 && request.method === 'PUT' && parts[3] === 'confirmar') return next();
+        }
+        return deny();
+      }
+      // Visitas entre igrejas da rede: só pastor; o serviço confere a rede e de que lado a igreja está.
+      if (module === 'visita') {
+        if (!pastor(user)) return deny();
+        if (parts.length === 1 && ['GET', 'POST'].includes(request.method)) return next();
+        if (parts.length === 3 && request.method === 'PUT' && isId(first)) return next();
+        if (parts.length === 3 && request.method === 'POST' && isId(first) && second === 'participante') return next();
+        if (parts.length === 4 && ['PUT', 'DELETE'].includes(request.method) && isId(first) && second === 'participante' && isId(parts[3])) return next();
+        return deny();
+      }
+      // Acesso ao app do membro: só pastor; o serviço confere membro e pedido contra a igreja da sessão.
+      if (module === 'acesso') {
+        if (!pastor(user)) return deny();
+        if (request.method === 'GET' && parts.length === 1) return next();
+        if (request.method === 'POST' && parts.length === 2 && first === 'convites') return next();
+        if (request.method === 'POST' && parts.length === 3 && first === 'convite' && isId(second)) return record('membro', second);
+        if (request.method === 'POST' && parts.length === 4 && first === 'pedido' && isId(second) && ['aprovar', 'recusar'].includes(parts[3])) return next();
+        if (request.method === 'DELETE' && parts.length === 3 && first === 'conta' && isId(second)) return record('membro', second);
+        return deny();
+      }
+      // Registro de atividades: só pastor; a igreja vem da sessão.
+      if (module === 'auditoria') return parts.length === 1 && ['GET', 'POST'].includes(request.method) && pastor(user) ? next() : deny();
       if (module === 'cadastro' && request.method === 'GET' && first === 'cadastro' && (parts.length === 2 || (parts.length === 3 && second === 'igreja'))) return next();
       // Negar por padrão: rota nova precisa de regra explícita aqui.
       return deny();

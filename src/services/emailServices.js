@@ -26,7 +26,7 @@ const transporter = nodemailer.createTransport(createTransportOptions());
 
 async function sendEmail(to, subject, html) {
     const mailOptions = {
-        from: process.env.EMAIL_CONTATO,
+        from: { name: 'Ceifeiro', address: process.env.EMAIL_CONTATO },
         to,
         subject,
         html
@@ -42,13 +42,13 @@ async function sendEmail(to, subject, html) {
 
 async function sendReportEmail(nome_user, email_user, motivo, descricao, dataCriacao, id_user) {
     const mailOptions = {
-        from: process.env.EMAIL_CONTATO,
+        from: { name: 'Ceifeiro', address: process.env.EMAIL_CONTATO },
         replyTo: email_user,
         to: process.env.EMAIL_CONTATO,
         subject: `Relato de Bug - ${motivo}`,
         html: `
             <div style="font-family: Arial, sans-serif; padding: 20px;">
-                <h2 style="color: #15616D;">Relatório de Bug</h2>
+                <h2 style="color: #2D6A4F;">Relatório de Bug</h2>
                 <p><strong>Data/Hora:</strong> ${new Date(dataCriacao).toLocaleString('pt-BR')}</p>
                 <p><strong>ID do Usuário:</strong> ${escapeHtml(id_user)}</p>
                 <p><strong>Nome do Usuário:</strong> ${escapeHtml(nome_user)}</p>

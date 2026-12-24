@@ -9,14 +9,15 @@ import { randomBytes } from 'node:crypto';
 const users = {
   1: { id_user: 1, id_igreja: 10, cargo: 'Pastor' },
   2: { id_user: 2, id_igreja: 20, cargo: 'Pastor' },
-  3: { id_user: 3, id_igreja: 10, cargo: 'Obreiro' },
-  4: { id_user: 4, id_igreja: 30, cargo: 'Obreiro Matriz' },
+  3: { id_user: 3, id_igreja: 10, cargo: 'Ceifeiro' },
+  4: { id_user: 4, id_igreja: 30, cargo: 'Ceifeiro Matriz' },
   5: { id_user: 5, id_igreja: 30, cargo: 'Pastor Matriz' },
 };
 const owners = {
   financas: { 101: 10, 201: 20 }, membro: { 101: 10, 201: 20, 301: 31 },
   departamentos: { 101: 10, 201: 20 }, estoque: { 101: 10, 201: 20 },
   pedidos: { 101: 10, 201: 20, 301: 31 }, eventos: { 101: 10, 201: 20 }, avisos: { 101: 10, 201: 20 },
+  visitante: { 101: 10, 201: 20 },
 };
 
 async function runRequest(method, path, userId, body = {}) {
@@ -77,7 +78,7 @@ test('rotas sem regra explícita são negadas por padrão', async () => {
 });
 
 test('conta de usuário só pode ser alterada pelo próprio usuário ou por pastor', async () => {
-  // Obreiro (3) não pode trocar senha/email do pastor (1) da mesma igreja
+  // Ceifeiro (3) não pode trocar senha/email do pastor (1) da mesma igreja
   assert.deepEqual(await runRequest('PUT', '/cadastro/1', 3, { senha: 'nova-senha-123' }), { status: 403, writes: 0 });
   assert.deepEqual(await runRequest('PUT', '/cadastro/1', 3, { email: 'x@example.invalid' }), { status: 403, writes: 0 });
   assert.deepEqual(await runRequest('DELETE', '/cadastro/1', 3), { status: 403, writes: 0 });
@@ -86,7 +87,7 @@ test('conta de usuário só pode ser alterada pelo próprio usuário ou por past
   assert.deepEqual(await runRequest('PUT', '/cadastro/3', 1, { nome: 'Novo nome' }), { status: 200, writes: 1 });
   // Pastor de outra igreja não pode
   assert.deepEqual(await runRequest('PUT', '/cadastro/3', 2, { nome: 'Novo nome' }), { status: 403, writes: 0 });
-  // Obreiro Matriz (4) não pode alterar o Pastor Matriz (5)
+  // Ceifeiro Matriz (4) não pode alterar o Pastor Matriz (5)
   assert.deepEqual(await runRequest('PUT', '/cadastro/5', 4, { senha: 'nova-senha-123' }), { status: 403, writes: 0 });
 });
 
@@ -138,7 +139,7 @@ test('pedido é respondido pela igreja responsável (matriz) e nunca pela filial
   assert.deepEqual(await runRequest('PUT', '/pedido/101/responder', 1, { status_pedido: 'Entregue' }), { status: 403, writes: 0 });
   // Igreja 20 não tem matriz: o próprio pastor responde.
   assert.deepEqual(await runRequest('PUT', '/pedido/201/responder', 2, { status_pedido: 'Entregue' }), { status: 200, writes: 1 });
-  // Igreja 31 é filial da matriz 30: Pastor Matriz e Obreiro Matriz respondem; obreiro comum e outra igreja não.
+  // Igreja 31 é filial da matriz 30: Pastor Matriz e Ceifeiro Matriz respondem; ceifeiro comum e outra igreja não.
   assert.deepEqual(await runRequest('PUT', '/pedido/301/responder', 5, { status_pedido: 'Entregue' }), { status: 200, writes: 1 });
   assert.deepEqual(await runRequest('PUT', '/pedido/301/responder', 4, { status_pedido: 'Entregue' }), { status: 200, writes: 1 });
   assert.deepEqual(await runRequest('PUT', '/pedido/301/responder', 2, { status_pedido: 'Entregue' }), { status: 403, writes: 0 });
@@ -149,7 +150,7 @@ test('pedido é respondido pela igreja responsável (matriz) e nunca pela filial
 });
 
 test('só o Pastor Matriz de uma matriz cria filiais e convida pastores', async () => {
-  // Usuário 5: Pastor Matriz da igreja 30 (sem matriz). Usuário 4: Obreiro Matriz. Usuário 1: Pastor da filial 10.
+  // Usuário 5: Pastor Matriz da igreja 30 (sem matriz). Usuário 4: Ceifeiro Matriz. Usuário 1: Pastor da filial 10.
   assert.deepEqual(await runRequest('POST', '/igreja/filial', 5, { nome: 'Filial' }), { status: 200, writes: 1 });
   assert.deepEqual(await runRequest('POST', '/igreja/filial', 4, { nome: 'Filial' }), { status: 403, writes: 0 });
   assert.deepEqual(await runRequest('POST', '/igreja/filial', 1, { nome: 'Filial' }), { status: 403, writes: 0 });
@@ -166,4 +167,149 @@ test('validar e aceitar convite são públicos; o resto exige login', async () =
   assert.deepEqual(await runRequest('POST', '/cadastro', undefined, { convite_token: 'x' }), { status: 200, writes: 1 });
   assert.deepEqual(await runRequest('GET', '/convite/validar', undefined), { status: 401, writes: 0 });
   assert.deepEqual(await runRequest('POST', '/convite', undefined, { id_igreja: 31 }), { status: 401, writes: 0 });
+});
+
+test('carteirinha: só membro da própria igreja', async () => {
+  assert.deepEqual(await runRequest('GET', '/membro/101/carteirinha'), { status: 401, writes: 0 });
+  assert.deepEqual(await runRequest('GET', '/membro/101/carteirinha', 3), { status: 200, writes: 1 });
+  assert.deepEqual(await runRequest('GET', '/membro/201/carteirinha', 3), { status: 403, writes: 0 });
+});
+
+test('recibo: só pastor, só lançamento da própria igreja', async () => {
+  assert.deepEqual(await runRequest('GET', '/financas/recibo/101'), { status: 401, writes: 0 });
+  assert.deepEqual(await runRequest('GET', '/financas/recibo/101', 1), { status: 200, writes: 1 });
+  assert.deepEqual(await runRequest('GET', '/financas/recibo/101', 3), { status: 403, writes: 0 });
+  assert.deepEqual(await runRequest('GET', '/financas/recibo/201', 1), { status: 403, writes: 0 });
+  assert.deepEqual(await runRequest('GET', '/financas/recibo/101/x', 1), { status: 403, writes: 0 });
+});
+
+test('informes: só pastor; igreja da sessão; envio só para membro da própria igreja', async () => {
+  assert.deepEqual(await runRequest('GET', '/financas/informes/2025'), { status: 401, writes: 0 });
+  assert.deepEqual(await runRequest('GET', '/financas/informes/2025', 1), { status: 200, writes: 1 });
+  assert.deepEqual(await runRequest('GET', '/financas/informes/2025', 3), { status: 403, writes: 0 });
+  assert.deepEqual(await runRequest('GET', '/financas/informes/2025/101', 1), { status: 403, writes: 0 });
+  assert.deepEqual(await runRequest('POST', '/financas/informes/2025/101/envio', 1), { status: 200, writes: 1 });
+  assert.deepEqual(await runRequest('POST', '/financas/informes/2025/101/envio', 3), { status: 403, writes: 0 });
+  assert.deepEqual(await runRequest('POST', '/financas/informes/2025/201/envio', 1), { status: 403, writes: 0 });
+  assert.deepEqual(await runRequest('POST', '/financas/informes/2025/abc/envio', 1), { status: 403, writes: 0 });
+  assert.deepEqual(await runRequest('POST', '/financas/informes/2025/101', 1), { status: 403, writes: 0 });
+});
+
+test('aniversariantes: qualquer usuário logado, só a própria igreja (sem id na rota)', async () => {
+  assert.deepEqual(await runRequest('GET', '/membro/aniversariantes/12'), { status: 401, writes: 0 });
+  assert.deepEqual(await runRequest('GET', '/membro/aniversariantes/12', 3), { status: 200, writes: 1 });
+  assert.deepEqual(await runRequest('GET', '/membro/aniversariantes/12/20', 1), { status: 403, writes: 0 });
+});
+
+test('LGPD: exportar dados do membro só pastor e só da própria igreja', async () => {
+  assert.deepEqual(await runRequest('GET', '/membro/101/dados'), { status: 401, writes: 0 });
+  assert.deepEqual(await runRequest('GET', '/membro/101/dados', 1), { status: 200, writes: 1 });
+  assert.deepEqual(await runRequest('GET', '/membro/101/dados', 3), { status: 403, writes: 0 });
+  assert.deepEqual(await runRequest('GET', '/membro/201/dados', 1), { status: 403, writes: 0 });
+  assert.deepEqual(await runRequest('GET', '/membro/101/dados/x', 1), { status: 403, writes: 0 });
+});
+
+test('LGPD: excluir visitante só da própria igreja', async () => {
+  assert.deepEqual(await runRequest('DELETE', '/visitante/101', 3), { status: 200, writes: 1 });
+  assert.deepEqual(await runRequest('DELETE', '/visitante/201', 1), { status: 403, writes: 0 });
+  assert.deepEqual(await runRequest('DELETE', '/visitante/101/x', 1), { status: 403, writes: 0 });
+});
+
+test('LGPD: registro de atividades só pastor', async () => {
+  assert.deepEqual(await runRequest('GET', '/auditoria', 1), { status: 200, writes: 1 });
+  assert.deepEqual(await runRequest('POST', '/auditoria', 1, { acao: 'relatorio.exportar' }), { status: 200, writes: 1 });
+  assert.deepEqual(await runRequest('GET', '/auditoria', 3), { status: 403, writes: 0 });
+  assert.deepEqual(await runRequest('DELETE', '/auditoria', 1), { status: 403, writes: 0 });
+  assert.deepEqual(await runRequest('GET', '/auditoria/1', 1), { status: 403, writes: 0 });
+});
+
+test('orçamento: só pastor, ano no caminho e igreja da sessão', async () => {
+  assert.deepEqual(await runRequest('GET', '/orcamento/2026'), { status: 401, writes: 0 });
+  assert.deepEqual(await runRequest('GET', '/orcamento/2026', 1), { status: 200, writes: 1 });
+  assert.deepEqual(await runRequest('GET', '/orcamento/2026', 3), { status: 403, writes: 0 });
+  assert.deepEqual(await runRequest('PUT', '/orcamento/2026', 1, {}), { status: 200, writes: 1 });
+  assert.deepEqual(await runRequest('PUT', '/orcamento/2026', 3, {}), { status: 403, writes: 0 });
+  assert.deepEqual(await runRequest('PUT', '/orcamento/abc', 1, {}), { status: 403, writes: 0 });
+  assert.deepEqual(await runRequest('DELETE', '/orcamento/2026', 1), { status: 403, writes: 0 });
+  assert.deepEqual(await runRequest('GET', '/orcamento/2026/1', 1), { status: 403, writes: 0 });
+});
+
+test('cartas: só pastor, igreja da sessão e membro da própria igreja', async () => {
+  assert.deepEqual(await runRequest('GET', '/carta'), { status: 401, writes: 0 });
+  assert.deepEqual(await runRequest('GET', '/carta', 1), { status: 200, writes: 1 });
+  assert.deepEqual(await runRequest('GET', '/carta', 3), { status: 403, writes: 0 });
+  assert.deepEqual(await runRequest('POST', '/carta', 1, { id_membro: 101 }), { status: 200, writes: 1 });
+  assert.deepEqual(await runRequest('POST', '/carta', 1, { id_membro: 201 }), { status: 403, writes: 0 });
+  assert.deepEqual(await runRequest('POST', '/carta', 3, { id_membro: 101 }), { status: 403, writes: 0 });
+  assert.deepEqual(await runRequest('GET', '/carta/1', 1), { status: 403, writes: 0 });
+  assert.deepEqual(await runRequest('DELETE', '/carta', 1), { status: 403, writes: 0 });
+});
+
+test('acompanhamento de visitantes: igreja da sessão e visitante da própria igreja', async () => {
+  assert.deepEqual(await runRequest('GET', '/visitante/acompanhamento', 3), { status: 200, writes: 1 });
+  assert.deepEqual(await runRequest('GET', '/visitante/acompanhamento/x', 3), { status: 403, writes: 0 });
+  assert.deepEqual(await runRequest('POST', '/visitante/101/contato', 3, { tipo: 'ligacao' }), { status: 200, writes: 1 });
+  assert.deepEqual(await runRequest('POST', '/visitante/201/contato', 1, { tipo: 'ligacao' }), { status: 403, writes: 0 });
+  assert.deepEqual(await runRequest('POST', '/visitante/101/contato/x', 1, {}), { status: 403, writes: 0 });
+  assert.deepEqual(await runRequest('POST', '/membro', 1, { id_visitante: 101 }), { status: 200, writes: 1 });
+  assert.deepEqual(await runRequest('POST', '/membro', 1, { id_visitante: 201 }), { status: 403, writes: 0 });
+});
+
+test('escalas: pastor monta e ajusta; o obreiro só vê e responde as próprias', async () => {
+  assert.deepEqual(await runRequest('GET', '/escala'), { status: 401, writes: 0 });
+  assert.deepEqual(await runRequest('GET', '/escala', 1), { status: 200, writes: 1 });
+  assert.deepEqual(await runRequest('POST', '/escala', 1, {}), { status: 200, writes: 1 });
+  assert.deepEqual(await runRequest('GET', '/escala', 3), { status: 403, writes: 0 });
+  assert.deepEqual(await runRequest('POST', '/escala', 3, {}), { status: 403, writes: 0 });
+  assert.deepEqual(await runRequest('GET', '/escala/item/5/substitutos', 1), { status: 200, writes: 1 });
+  assert.deepEqual(await runRequest('PUT', '/escala/item/5', 1, { id_membro: 101 }), { status: 200, writes: 1 });
+  assert.deepEqual(await runRequest('PUT', '/escala/item/5/confirmar', 1), { status: 200, writes: 1 });
+  assert.deepEqual(await runRequest('DELETE', '/escala/item/5', 1), { status: 200, writes: 1 });
+  assert.deepEqual(await runRequest('PUT', '/escala/item/5', 3, { id_membro: 101 }), { status: 403, writes: 0 });
+  assert.deepEqual(await runRequest('DELETE', '/escala/item/5', 3), { status: 403, writes: 0 });
+  assert.deepEqual(await runRequest('DELETE', '/escala/item/abc', 1), { status: 403, writes: 0 });
+  assert.deepEqual(await runRequest('DELETE', '/escala/5', 1), { status: 403, writes: 0 });
+  assert.deepEqual(await runRequest('GET', '/escala/minhas', 3), { status: 200, writes: 1 });
+  assert.deepEqual(await runRequest('PUT', '/escala/minhas/5', 3, { acao: 'ok' }), { status: 200, writes: 1 });
+  assert.deepEqual(await runRequest('PUT', '/escala/minhas/x', 3, { acao: 'ok' }), { status: 403, writes: 0 });
+  assert.deepEqual(await runRequest('POST', '/escala/minhas', 3, {}), { status: 403, writes: 0 });
+});
+
+test('visitas entre igrejas: só pastor; o obreiro responde só pela rota dele', async () => {
+  assert.deepEqual(await runRequest('GET', '/visita'), { status: 401, writes: 0 });
+  assert.deepEqual(await runRequest('GET', '/visita', 1), { status: 200, writes: 1 });
+  assert.deepEqual(await runRequest('POST', '/visita', 1, {}), { status: 200, writes: 1 });
+  assert.deepEqual(await runRequest('PUT', '/visita/7/aceitar', 1), { status: 200, writes: 1 });
+  assert.deepEqual(await runRequest('GET', '/visita', 3), { status: 403, writes: 0 });
+  assert.deepEqual(await runRequest('PUT', '/visita/7/aceitar', 3), { status: 403, writes: 0 });
+  assert.deepEqual(await runRequest('PUT', '/visita/x/aceitar', 1), { status: 403, writes: 0 });
+  assert.deepEqual(await runRequest('DELETE', '/visita/7', 1), { status: 403, writes: 0 });
+  assert.deepEqual(await runRequest('POST', '/visita/7/participante', 1, { id_membro: 5 }), { status: 200, writes: 1 });
+  assert.deepEqual(await runRequest('PUT', '/visita/7/participante/9', 1, { status: 'vai' }), { status: 200, writes: 1 });
+  assert.deepEqual(await runRequest('DELETE', '/visita/7/participante/9', 1), { status: 200, writes: 1 });
+  assert.deepEqual(await runRequest('PUT', '/visita/7/participante/9', 3, { status: 'vai' }), { status: 403, writes: 0 });
+  assert.deepEqual(await runRequest('DELETE', '/visita/7/participante/x', 1), { status: 403, writes: 0 });
+  assert.deepEqual(await runRequest('POST', '/visita/7/outra', 1), { status: 403, writes: 0 });
+  assert.deepEqual(await runRequest('PUT', '/escala/minhas/visita/9', 3, { acao: 'vai' }), { status: 200, writes: 1 });
+  assert.deepEqual(await runRequest('PUT', '/escala/minhas/visita/x', 3, { acao: 'vai' }), { status: 403, writes: 0 });
+});
+
+test('acesso ao app: só pastor; convite e conta só de membro da própria igreja', async () => {
+  assert.deepEqual(await runRequest('GET', '/acesso'), { status: 401, writes: 0 });
+  assert.deepEqual(await runRequest('GET', '/acesso', 1), { status: 200, writes: 1 });
+  assert.deepEqual(await runRequest('GET', '/acesso', 3), { status: 403, writes: 0 });
+  assert.deepEqual(await runRequest('POST', '/acesso/convite/101', 1), { status: 200, writes: 1 });
+  assert.deepEqual(await runRequest('POST', '/acesso/convite/201', 1), { status: 403, writes: 0 });
+  assert.deepEqual(await runRequest('POST', '/acesso/convite/101', 3), { status: 403, writes: 0 });
+  assert.deepEqual(await runRequest('POST', '/acesso/convites', 1), { status: 200, writes: 1 });
+  assert.deepEqual(await runRequest('POST', '/acesso/pedido/5/aprovar', 1), { status: 200, writes: 1 });
+  assert.deepEqual(await runRequest('POST', '/acesso/pedido/5/apagar', 1), { status: 403, writes: 0 });
+  assert.deepEqual(await runRequest('DELETE', '/acesso/conta/101', 1), { status: 200, writes: 1 });
+  assert.deepEqual(await runRequest('DELETE', '/acesso/conta/201', 1), { status: 403, writes: 0 });
+});
+
+test('departamento de louvor e regente: só pastor e só departamento da própria igreja', async () => {
+  assert.deepEqual(await runRequest('PUT', '/departamento/101/app', 1, { tipo: 'louvor' }), { status: 200, writes: 1 });
+  assert.deepEqual(await runRequest('PUT', '/departamento/201/app', 1, { tipo: 'louvor' }), { status: 403, writes: 0 });
+  assert.deepEqual(await runRequest('PUT', '/departamento/101/app', 3, { tipo: 'louvor' }), { status: 403, writes: 0 });
 });
