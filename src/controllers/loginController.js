@@ -23,7 +23,7 @@ routes.post('/', async (request, response) => {
                 session_version: user.session_version
         });
 
-            response.cookie('od_session', token, {
+            response.cookie('ceifeiro_session', token, {
                 httpOnly: true,
                 sameSite: 'lax',
                 secure: cookieSecure(request),
@@ -63,7 +63,7 @@ routes.post('/logout', async (request, response) => {
     } catch {
         return response.status(500).json({ message: 'Erro interno.' });
     }
-    response.clearCookie('od_session', {
+    response.clearCookie('ceifeiro_session', {
         httpOnly: true,
         sameSite: 'lax',
         secure: cookieSecure(request),

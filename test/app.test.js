@@ -158,7 +158,7 @@ test('app do membro: sem cookie, cookie do pastor ou versão antiga não entram'
   assert.equal((await chamar(router, 'GET', '/app/eu')).status, 401);
   const pastor = token({ id_login: 1, id_igreja: 10 });
   assert.equal((await chamar(router, 'GET', '/app/eu', { cookie: `${COOKIE}=${pastor}` })).status, 401);
-  assert.equal((await chamar(router, 'GET', '/app/eu', { cookie: `od_session=${token({ purpose: 'membro', id_acesso: 7, id_igreja: 10, sv: 2 })}` })).status, 401);
+  assert.equal((await chamar(router, 'GET', '/app/eu', { cookie: `ceifeiro_session=${token({ purpose: 'membro', id_acesso: 7, id_igreja: 10, sv: 2 })}` })).status, 401);
   const antigo = token({ purpose: 'membro', id_acesso: 7, id_igreja: 10, sv: 1 });
   assert.equal((await chamar(router, 'GET', '/app/eu', { cookie: `${COOKIE}=${antigo}` })).status, 401);
   const ok = token({ purpose: 'membro', id_acesso: 7, id_igreja: 10, sv: 2 });
@@ -169,7 +169,7 @@ test('app do membro: sem cookie, cookie do pastor ou versão antiga não entram'
   assert.equal(eu.body.id_membro, undefined);
 });
 
-test('app do membro: mudança exige origem do site; login abre o cookie od_app', async () => {
+test('app do membro: mudança exige origem do site; login abre o cookie ceifeiro_app', async () => {
   const grupo = { presenca: async (_m, id, status) => ({ id, minha: status }) };
   const router = createAppRouter({ acesso: acessoFalso, grupo, limitar: false });
   const ok = `${COOKIE}=${token({ purpose: 'membro', id_acesso: 7, id_igreja: 10, sv: 2 })}`;
@@ -182,7 +182,7 @@ test('app do membro: mudança exige origem do site; login abre o cookie od_app',
   assert.equal((await chamar(router, 'POST', '/app/login', { body: { celular: '11987654321', senha: 'errada12' } })).status, 401);
   const login = await chamar(router, 'POST', '/app/login', { body: { celular: '11987654321', senha: 'senha123' } });
   assert.equal(login.status, 200);
-  assert.match(login.setCookie, /^od_app=[^;]+;.*HttpOnly/i);
+  assert.match(login.setCookie, /^ceifeiro_app=[^;]+;.*HttpOnly/i);
   assert.match(login.setCookie, /SameSite=Lax/i);
 });
 
@@ -198,5 +198,5 @@ test('criar acesso só com a etapa do nascimento, dentro do prazo', async () => 
   const r = await chamar(router, 'POST', '/app/acesso', { body: { etapa, senha: 'senha123', aceite: true } });
   assert.equal(r.status, 201);
   assert.deepEqual(criado, { id_convite: 55, senha: 'senha123', aceite: true });
-  assert.match(r.setCookie, /^od_app=/);
+  assert.match(r.setCookie, /^ceifeiro_app=/);
 });

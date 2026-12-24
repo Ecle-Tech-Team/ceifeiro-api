@@ -1,6 +1,6 @@
 # SECURITY_FIX_REPORT — FASE 2
 
-Data: 06/10/2026. Base: `SECURITY_AUDIT.md`, `SECURITY_FINDINGS.json` e `AUDITORIA_OBREIRO_DIGITAL.md`, revalidados contra o código antes das alterações. Nenhuma correção abaixo depende apenas da interface para autorizar acesso. Nenhum valor de segredo é reproduzido aqui.
+Data: 06/10/2026. Base: `SECURITY_AUDIT.md`, `SECURITY_FINDINGS.json` e a auditoria inicial do sistema, revalidados contra o código antes das alterações. Nenhuma correção abaixo depende apenas da interface para autorizar acesso. Nenhum valor de segredo é reproduzido aqui.
 
 ## Resultado
 
@@ -49,7 +49,7 @@ Foram corrigidos os caminhos de exploração confirmados de acesso público, alt
 - `npm test` no backend: 23 passaram, 1 integração ignorada por padrão, zero falhas.
 - `SECURITY_INTEGRATION=1 node --test test/integration.test.js` em MySQL Docker isolado: 1 passou. Inclui Igreja A→A permitido, A→B negado, B→B permitido, B→A negado, acesso privado sem JWT negado, saldo e migração de saldo repetível, senha legada, pedidos, cookie/logout, exclusão de usuário e revogação de JWT.
 - `npm run build` no frontend Next.js 15: passou, 28 páginas estáticas geradas. Nenhum arquivo CSS ou classe visual foi editado.
-- `docker compose --project-name obreiro_security_test build api`: passou.
+- `docker compose --project-name ceifeiro_security_test build api`: passou.
 - `npm audit` backend: 0. Frontend completo: 5 HIGH; frontend `--omit=dev`: 0.
 - Preflight CORS permitido e negado verificados contra a API local.
 - `node --check` nos arquivos JS do backend e `git diff --check` foram executados; o último apontou apenas espaços em linhas modificadas, removidos depois da verificação.

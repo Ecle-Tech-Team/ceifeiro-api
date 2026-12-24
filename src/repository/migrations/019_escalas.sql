@@ -1,4 +1,4 @@
--- Escalas dos cultos: quem serve em cada função. O obreiro confirma ou pede troca pelo app;
+-- Escalas dos cultos: quem serve em cada função. O ceifeiro confirma ou pede troca pelo app;
 -- excluir um membro apaga as linhas dele nas escalas (LGPD).
 CREATE TABLE IF NOT EXISTS escala (
   id_escala INT AUTO_INCREMENT PRIMARY KEY,
@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS escala_item (
   funcao VARCHAR(30) NOT NULL,
   id_membro INT NOT NULL,
   status ENUM('pend', 'ok', 'troca') NOT NULL DEFAULT 'pend',
-  motivo VARCHAR(300) NULL,        -- motivo do pedido de troca, escrito pelo obreiro
+  motivo VARCHAR(300) NULL,        -- motivo do pedido de troca, escrito pelo ceifeiro
   respondido_em DATETIME NULL,
   INDEX idx_escala_item_escala (id_escala),
   INDEX idx_escala_item_membro (id_membro),

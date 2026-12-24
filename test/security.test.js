@@ -255,7 +255,7 @@ test('acompanhamento de visitantes: igreja da sessão e visitante da própria ig
   assert.deepEqual(await runRequest('POST', '/membro', 1, { id_visitante: 201 }), { status: 403, writes: 0 });
 });
 
-test('escalas: pastor monta e ajusta; o obreiro só vê e responde as próprias', async () => {
+test('escalas: pastor monta e ajusta; o ceifeiro só vê e responde as próprias', async () => {
   assert.deepEqual(await runRequest('GET', '/escala'), { status: 401, writes: 0 });
   assert.deepEqual(await runRequest('GET', '/escala', 1), { status: 200, writes: 1 });
   assert.deepEqual(await runRequest('POST', '/escala', 1, {}), { status: 200, writes: 1 });
@@ -275,7 +275,7 @@ test('escalas: pastor monta e ajusta; o obreiro só vê e responde as próprias'
   assert.deepEqual(await runRequest('POST', '/escala/minhas', 3, {}), { status: 403, writes: 0 });
 });
 
-test('visitas entre igrejas: só pastor; o obreiro responde só pela rota dele', async () => {
+test('visitas entre igrejas: só pastor; o ceifeiro responde só pela rota dele', async () => {
   assert.deepEqual(await runRequest('GET', '/visita'), { status: 401, writes: 0 });
   assert.deepEqual(await runRequest('GET', '/visita', 1), { status: 200, writes: 1 });
   assert.deepEqual(await runRequest('POST', '/visita', 1, {}), { status: 200, writes: 1 });

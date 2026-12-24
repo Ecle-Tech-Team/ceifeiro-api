@@ -32,18 +32,18 @@ Pelo Shell do TrueNAS (System › Shell) ou por SSH:
 sudo midclt call pool.dataset.create '{"name": "tank/ceifeiro", "share_type": "GENERIC"}'
 sudo chown "$USER" /mnt/tank/ceifeiro
 cd /mnt/tank/ceifeiro
-git clone https://github.com/Ecle-Tech-Team/obreiro-digital-api.git
-git clone https://github.com/Ecle-Tech-Team/Obreiro-Digital.git
+git clone https://github.com/Ecle-Tech-Team/ceifeiro-api.git
+git clone https://github.com/Ecle-Tech-Team/ceifeiro.git
 ```
 
-Troque `tank` pelo nome do seu pool. Os dois repositórios **precisam ficar na mesma pasta**: o compose do repositório da API constrói o site a partir de `../../Obreiro-Digital`.
+Troque `tank` pelo nome do seu pool. Os dois repositórios **precisam ficar na mesma pasta**: o compose do repositório da API constrói o site a partir de `../../ceifeiro`.
 
 Repositório privado: o `git clone` pede usuário e senha. Use seu usuário do GitHub e, como senha, um token (GitHub › Settings › Developer settings › Personal access tokens, com leitura dos dois repositórios).
 
 ## 2. Configurar
 
 ```bash
-cd /mnt/tank/ceifeiro/obreiro-digital-api/deploy
+cd /mnt/tank/ceifeiro/ceifeiro-api/deploy
 cp .env.example .env
 chmod 600 .env
 openssl rand -hex 32    # rode uma vez para cada segredo
@@ -71,7 +71,7 @@ Pelo túnel o acesso é HTTPS e o cookie de sessão vai com `Secure`. Na rede lo
 ## 4. Subir
 
 ```bash
-cd /mnt/tank/ceifeiro/obreiro-digital-api/deploy
+cd /mnt/tank/ceifeiro/ceifeiro-api/deploy
 sudo docker compose up -d --build
 sudo docker compose ps
 curl -fsS http://localhost:8080/api/health    # {"status":"ok"}
@@ -120,9 +120,9 @@ São dados reais: prefira só consultar, e faça um backup antes de qualquer alt
 
 ```bash
 cd /mnt/tank/ceifeiro
-git -C obreiro-digital-api pull
-git -C Obreiro-Digital pull
-cd obreiro-digital-api/deploy
+git -C ceifeiro-api pull
+git -C ceifeiro pull
+cd ceifeiro-api/deploy
 sudo docker compose exec backup bash /backup/backup.sh             # backup antes
 sudo docker compose up -d --build db api                           # API nova
 sudo docker compose run --rm api node src/scripts/migrate.js       # migrations novas, se houver

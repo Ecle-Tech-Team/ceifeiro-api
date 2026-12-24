@@ -1,4 +1,4 @@
-# Obreiro Digital: site na Vercel, API e banco numa VPS
+# Ceifeiro: site na Vercel, API e banco numa VPS
 
 ```
 Navegador ──▶ https://app.seudominio.com.br   (Vercel: site Next.js)
@@ -17,9 +17,9 @@ login volta para a tela de entrada.
 
 | Serviço | O que faz | Dados persistentes |
 | --- | --- | --- |
-| `db` | MySQL 8.4. No primeiro start cria o schema completo (`docker/mysql/init.sql`) | volume `obreiro_db-data` |
+| `db` | MySQL 8.4. No primeiro start cria o schema completo (`docker/mysql/init.sql`) | volume `ceifeiro-vps_db-data` |
 | `api` | API Express; só o caddy a alcança | — |
-| `caddy` | HTTPS de `API_DOMAIN` (Let's Encrypt) e repasse para a API | volumes `obreiro_caddy-*` |
+| `caddy` | HTTPS de `API_DOMAIN` (Let's Encrypt) e repasse para a API | volumes `ceifeiro-vps_caddy-*` |
 | `backup` | Todo dia às 03:30, dump compactado em `deploy/vps/backups/` | `deploy/vps/backups/` |
 | `offsite` | A cada hora, copia os dumps criptografados para um bucket fora da VPS | — |
 
@@ -41,8 +41,8 @@ login volta para a tela de entrada.
 Acesse por SSH como root uma vez e prepare:
 
 ```bash
-adduser obreiro && usermod -aG sudo obreiro
-# copie sua chave pública para /home/obreiro/.ssh/authorized_keys e teste o login com ela antes:
+adduser ceifeiro && usermod -aG sudo ceifeiro
+# copie sua chave pública para /home/ceifeiro/.ssh/authorized_keys e teste o login com ela antes:
 sed -i 's/^#\?PasswordAuthentication .*/PasswordAuthentication no/' /etc/ssh/sshd_config
 sed -i 's/^#\?PermitRootLogin .*/PermitRootLogin no/' /etc/ssh/sshd_config
 systemctl restart ssh
@@ -50,7 +50,7 @@ systemctl restart ssh
 ufw allow OpenSSH && ufw allow 80/tcp && ufw allow 443/tcp && ufw allow 443/udp && ufw enable
 
 curl -fsSL https://get.docker.com | sh
-usermod -aG docker obreiro      # entre de novo como obreiro para valer
+usermod -aG docker ceifeiro      # entre de novo como ceifeiro para valer
 ```
 
 O Ubuntu já instala atualizações de segurança sozinho (`unattended-upgrades`). Atenção: portas
@@ -69,9 +69,9 @@ conexão direto para emitir o certificado.
 ## 3. Instalar a API
 
 ```bash
-mkdir -p ~/obreiro && cd ~/obreiro
-git clone https://github.com/Ecle-Tech-Team/obreiro-digital-api.git
-cd obreiro-digital-api/deploy/vps
+mkdir -p ~/ceifeiro && cd ~/ceifeiro
+git clone https://github.com/Ecle-Tech-Team/ceifeiro-api.git
+cd ceifeiro-api/deploy/vps
 cp .env.example .env && chmod 600 .env
 openssl rand -hex 32    # rode uma vez para cada segredo
 ```
@@ -102,7 +102,7 @@ O banco começa vazio, já com todas as migrations aplicadas.
 
 ## 5. Site na Vercel
 
-1. Vercel › Add New › Project › importe o repositório `Obreiro-Digital`. Framework: Next.js
+1. Vercel › Add New › Project › importe o repositório `ceifeiro`. Framework: Next.js
    (detectado sozinho). Production Branch: `master`.
 2. Settings › Environment Variables: `NEXT_PUBLIC_API_URL` = `https://api.seudominio.com.br`,
    marcado em **Production**. O valor entra no build: mudou, faça um novo deploy.
@@ -120,7 +120,7 @@ O dump diário fica em `deploy/vps/backups/` (7 dias). Se a VPS sumir, ele some 
 `offsite` copia cada dump, criptografado, para um bucket S3 compatível. Exemplo com Cloudflare R2
 (a faixa gratuita cobre com folga os dumps de centenas de igrejas):
 
-1. Cloudflare › R2 › Create bucket (ex.: `obreiro-backups`). Deixe o acesso público desligado.
+1. Cloudflare › R2 › Create bucket (ex.: `ceifeiro-backups`). Deixe o acesso público desligado.
 2. R2 › Manage API tokens › Create API token: permissão **Object Read & Write**, só nesse bucket.
 3. No `.env`: `S3_ENDPOINT=https://<id-da-conta>.r2.cloudflarestorage.com`, `S3_BUCKET`,
    `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`.
@@ -137,9 +137,9 @@ docker compose exec offsite sh /offsite/sync.sh list  # confere o que está no b
 ### Ensaio de restauração (faça uma vez antes de ter clientes)
 
 ```bash
-docker compose exec offsite sh /offsite/sync.sh get obreiro-AAAA-MM-DD-HHMM.sql.gz
+docker compose exec offsite sh /offsite/sync.sh get ceifeiro-AAAA-MM-DD-HHMM.sql.gz
 docker compose exec -T db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "CREATE DATABASE teste_restauracao"'
-gunzip -c backups/restaurados/obreiro-AAAA-MM-DD-HHMM.sql.gz \
+gunzip -c backups/restaurados/ceifeiro-AAAA-MM-DD-HHMM.sql.gz \
   | docker compose exec -T db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" teste_restauracao'
 docker compose exec -T db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "SELECT COUNT(*) FROM teste_restauracao.igreja; DROP DATABASE teste_restauracao"'
 ```
@@ -147,7 +147,7 @@ docker compose exec -T db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "SELEC
 Restaurar de verdade (sobrescreve os dados atuais; faça um dump antes):
 
 ```bash
-gunzip -c backups/restaurados/obreiro-AAAA-MM-DD-HHMM.sql.gz \
+gunzip -c backups/restaurados/ceifeiro-AAAA-MM-DD-HHMM.sql.gz \
   | docker compose exec -T db sh -c 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"'
 ```
 
@@ -159,12 +159,12 @@ verificação de disponibilidade (vários têm plano gratuito) com aviso por ema
 
 ## 8. Atualizar
 
-Site: envie para a `master` do `Obreiro-Digital`; a Vercel publica sozinha.
+Site: envie para a `master` do `ceifeiro`; a Vercel publica sozinha.
 
 API:
 
 ```bash
-cd ~/obreiro/obreiro-digital-api && git pull
+cd ~/ceifeiro/ceifeiro-api && git pull
 cd deploy/vps
 docker compose exec backup bash /backup/backup.sh            # backup antes
 docker compose build api
@@ -186,7 +186,7 @@ services:
       - "127.0.0.1:3317:3306"
 ```
 
-Depois `docker compose up -d db` e, no seu computador, `ssh -L 3317:127.0.0.1:3317 obreiro@<vps>`
+Depois `docker compose up -d db` e, no seu computador, `ssh -L 3317:127.0.0.1:3317 ceifeiro@<vps>`
 e conecte em `localhost:3317` (no DBeaver, `allowPublicKeyRetrieval=true`). São dados reais de
 clientes: prefira só consultar e faça um backup antes de qualquer alteração.
 

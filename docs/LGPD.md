@@ -29,7 +29,7 @@ bases legais, valide os pontos marcados com **⚖** com um advogado especializad
 | `financas` | valor, data, categoria, contribuinte | dízimo e oferta ligados a um membro: dado financeiro ligado a dado religioso |
 | `informe_envio` | quando o informe foi enviado e o total enviado | |
 | `carta` | tipo, igreja de destino, observação, validade e quem assinou | **sensível** (vínculo com a igreja); apagada junto com o membro |
-| `escala`, `escala_item` | culto, data, função de cada membro, confirmação e motivo do pedido de troca | motivo é texto livre do obreiro; linhas apagadas junto com o membro |
+| `escala`, `escala_item` | culto, data, função de cada membro, confirmação e motivo do pedido de troca | motivo é texto livre do ceifeiro; linhas apagadas junto com o membro |
 | `visita`, `visita_participante` | visita de um departamento a outra igreja da rede: data, ocasião, líder, transporte, recado entre pastores e quem do departamento vai | a igreja que recebe vê o nome do líder e só a quantidade de confirmados, nunca a lista; participantes apagados junto com o membro, e o líder fica em branco |
 | `membro_acesso` | celular de login, senha (hash), hinário preferido, se quer avisos, aceite dos termos, último acesso | conta do membro no app; apagada junto com o membro |
 | `app_convite` | código de 6 caracteres, validade, tentativas e quem convidou | vale 7 dias; 3 erros de nascimento bloqueiam |
@@ -41,7 +41,7 @@ bases legais, valide os pontos marcados com **⚖** com um advogado especializad
 | `bug_reports` | texto livre | pode conter dado pessoal digitado pelo usuário |
 | Arquivos gerados | PDFs (recibo, informe, carta, carteirinha, relatório) e planilhas (.xlsx) | saem do sistema para o computador do usuário |
 
-O único cookie é o de sessão (`od_session`), que é essencial. Não há rastreadores nem analytics.
+O único cookie é o de sessão (`ceifeiro_session`), que é essencial. Não há rastreadores nem analytics.
 
 ## 3. O que já está bom
 
@@ -122,7 +122,7 @@ Migration `016_lgpd.sql`.
   confirmação do nascimento (3 tentativas). Sem convite, a pessoa pede acesso; o pedido só vira
   conta quando bate com um cadastro e a secretaria aprova.
 - **Termos.** Criar o acesso e pedir acesso exigem o aceite (`membro_acesso.termos_em`).
-- **Sessão separada.** Cookie `od_app` (30 dias), que só abre `/app`. Mudar o celular no cadastro,
+- **Sessão separada.** Cookie `ceifeiro_app` (30 dias), que só abre `/app`. Mudar o celular no cadastro,
   sair ou ganhar novo convite derruba as sessões antigas.
 - **Minimização.** O membro vê só os próprios dados. A lista do grupo mostra só nomes. O informe
   no app abre só o do próprio membro e só depois que a tesouraria registrou o envio.

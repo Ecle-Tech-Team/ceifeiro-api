@@ -216,7 +216,7 @@ export function createSecurityGate(repository) {
         return deny();
       }
       // Escalas: a igreja vem da sessão e o serviço confere cada linha e cada membro contra ela.
-      // "minhas" é do próprio obreiro (qualquer cargo); montar e ajustar a escala é do pastor.
+      // "minhas" é do próprio ceifeiro (qualquer cargo); montar e ajustar a escala é do pastor.
       if (module === 'escala') {
         if (first === 'minhas') {
           if (request.method === 'GET' && parts.length === 2) return next();

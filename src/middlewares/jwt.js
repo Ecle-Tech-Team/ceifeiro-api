@@ -10,8 +10,8 @@ function verifyJWT(request, response, next) {
     if (parts.length !== 2 || !/^Bearer$/i.test(parts[0])) return response.status(401).send({ message: 'Token inválido!' });
     token = parts[1];
   } else {
-    const cookie = request.headers.cookie?.split(';').map(part => part.trim()).find(part => part.startsWith('od_session='));
-    token = cookie?.slice('od_session='.length);
+    const cookie = request.headers.cookie?.split(';').map(part => part.trim()).find(part => part.startsWith('ceifeiro_session='));
+    token = cookie?.slice('ceifeiro_session='.length);
     if (!token) return response.status(401).send({ message: 'Token não informado!' });
     if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method)) {
       if (!originAllowed(request, request.headers.origin)) return response.status(403).send({ message: 'Origem não permitida.' });

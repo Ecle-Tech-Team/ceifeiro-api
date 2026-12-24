@@ -1,4 +1,4 @@
-# Relatório de dockerização — Obreiro Digital
+# Relatório de dockerização — Ceifeiro
 
 Data: 30/09/2026. O baseline do backend estava limpo (`git status`, `git diff --stat`, `git diff`). A consulta usou `git -c safe.directory=...` por diferença de proprietário no sandbox. O frontend não foi modificado. Como a pasta mãe não é um repositório Git, esta versão autocontida foi colocada no repositório da API para publicação no PR. O `.env` local está ignorado e `.env.example` está liberado.
 
@@ -45,7 +45,7 @@ volume nomeado mysql_data
 
 - Imagem: `mysql:8.4` (executou MySQL 8.4.8).
 - Porta interna: `3306`; porta host: `127.0.0.1:3307`.
-- Volume: `obreiro-digital-api_mysql_data` montado em `/var/lib/mysql`.
+- Volume: `ceifeiro-api_mysql_data` montado em `/var/lib/mysql`.
 - Healthcheck: consulta autenticada `SELECT 1` a cada 5 segundos.
 - Init SQL: `docker/mysql/init.sql`, derivado das definições de tabelas de `src/repository/script.sql`. Não inclui `DROP DATABASE`, inserts, usuários de demonstração ou suas senhas. Executa somente no primeiro início de um volume vazio.
 - Validação: 12 tabelas presentes, inclusive `igreja`, `user`, `membro` e `financas`.

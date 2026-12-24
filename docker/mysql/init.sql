@@ -1,4 +1,4 @@
--- Schema derivado de obreiro-digital-api/src/repository/script.sql (linhas 5 ate antes do trigger).
+-- Schema derivado de ceifeiro-api/src/repository/script.sql (linhas 5 ate antes do trigger).
 SET NAMES utf8mb4;
 -- O DROP DATABASE e todos os INSERTs de exemplo foram excluidos.
 
@@ -358,7 +358,7 @@ CREATE TABLE escala_item (
   funcao VARCHAR(30) NOT NULL,
   id_membro INT NOT NULL,
   status ENUM('pend', 'ok', 'troca') NOT NULL DEFAULT 'pend',
-  motivo VARCHAR(300) NULL,        -- motivo do pedido de troca, escrito pelo obreiro
+  motivo VARCHAR(300) NULL,        -- motivo do pedido de troca, escrito pelo ceifeiro
   respondido_em DATETIME NULL,
   INDEX idx_escala_item_escala (id_escala),
   INDEX idx_escala_item_membro (id_membro),

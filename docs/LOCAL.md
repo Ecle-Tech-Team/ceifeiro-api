@@ -5,15 +5,15 @@ O sistema roda igual à produção (`deploy/compose.yaml`): banco, API, site e n
 Pré-requisitos: Docker Desktop e os dois repositórios lado a lado na mesma pasta:
 
 ```
-ObreiroDigital/
-├─ obreiro-digital-api/
-└─ Obreiro-Digital/
+projetos/
+├─ ceifeiro-api/
+└─ ceifeiro/
 ```
 
 ## 1. Configurar (uma vez)
 
 ```powershell
-cd obreiro-digital-api\deploy
+cd ceifeiro-api\deploy
 Copy-Item .env.example .env
 ```
 
@@ -70,7 +70,7 @@ CORS_ORIGINS=http://localhost:3000
 
 ```powershell
 docker compose up -d api        # aplica a mudança no .env
-cd ..\..\Obreiro-Digital
+cd ..\..\ceifeiro
 Set-Content .env.local "NEXT_PUBLIC_API_URL=http://localhost:8080/api"
 npm install
 npm run dev

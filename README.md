@@ -54,12 +54,12 @@ O app do membro usa rotas e sessão próprias (`/app`), que não abrem nada do p
 
 ## Rodar localmente
 
-Com o Docker, clone os dois repositórios lado a lado, **com estes nomes de pasta**:
+Com o Docker, clone os dois repositórios lado a lado, na mesma pasta:
 
 ```bash
-git clone https://github.com/Ecle-Tech-Team/ceifeiro-api.git obreiro-digital-api
-git clone https://github.com/Ecle-Tech-Team/ceifeiro.git Obreiro-Digital
-cd obreiro-digital-api/deploy
+git clone https://github.com/Ecle-Tech-Team/ceifeiro-api.git
+git clone https://github.com/Ecle-Tech-Team/ceifeiro.git
+cd ceifeiro-api/deploy
 cp .env.example .env
 ```
 
@@ -105,5 +105,3 @@ test/             testes
 | [`docs/LGPD.md`](docs/LGPD.md) | Dados pessoais, prazos e pendências |
 | [`docs/INCIDENTES.md`](docs/INCIDENTES.md) | O que fazer num incidente de segurança |
 | [`DOCKER.md`](DOCKER.md) | Só a API e o banco, para desenvolvimento |
-
-> O sistema se chamava **Obreiro Digital**. O nome antigo ainda aparece em pastas e configurações do Docker; a migração `009_cargo_ceifeiro.sql` converte os cargos de bancos antigos.
