@@ -20,7 +20,7 @@ test('atrás do proxy: escrita com cookie aceita a própria origem e recusa outr
   const { port } = server.address();
   // http.request (e não fetch) porque o teste precisa definir o cabeçalho Host.
   const post = headers => new Promise((resolve, reject) => {
-    const req = request({ host: '127.0.0.1', port, method: 'POST', path: '/', headers: { Cookie: `od_session=${token}`, ...headers } }, res => { res.resume(); resolve(res.statusCode); });
+    const req = request({ host: '127.0.0.1', port, method: 'POST', path: '/', headers: { Cookie: `ceifeiro_session=${token}`, ...headers } }, res => { res.resume(); resolve(res.statusCode); });
     req.on('error', reject);
     req.end();
   });

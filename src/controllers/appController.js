@@ -9,10 +9,10 @@ import appPadrao from '../services/appServices.js';
 import grupoPadrao from '../services/grupoAppServices.js';
 import hinosPadrao from '../services/hinosAdoracao.js';
 
-// API do app do membro (/app). Fica fora da sessão do Ceifeiro: o membro entra com o cookie od_app,
+// API do app do membro (/app). Fica fora da sessão do Ceifeiro: o membro entra com o cookie ceifeiro_app,
 // que só abre estas rotas. Um token de membro nunca passa pela porta do pastor e vice-versa.
 
-export const COOKIE = 'od_app';
+export const COOKIE = 'ceifeiro_app';
 const DIAS_SESSAO = 30;
 
 export function createAppRouter({ acesso = acessoPadrao, app = appPadrao, grupo = grupoPadrao, hinos = hinosPadrao, limitar = true } = {}) {
@@ -102,7 +102,7 @@ export function createAppRouter({ acesso = acessoPadrao, app = appPadrao, grupo 
     return { ...h, partes, letra, liberacao };
   }));
 
-  // ---- Do membro (sessão od_app) ----
+  // ---- Do membro (sessão ceifeiro_app) ----
   routes.use(membro);
 
   routes.get('/eu', responder((q) => eu(q.membro)));

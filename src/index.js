@@ -53,7 +53,7 @@ api.use(cors((request, callback) => {
     return callback(error);
 }));
 
-// App do membro: sessão própria (cookie od_app), fora da sessão do Ceifeiro e da porta do pastor.
+// App do membro: sessão própria (cookie ceifeiro_app), fora da sessão do Ceifeiro e da porta do pastor.
 api.use('/app', appMembro);
 
 const limits = {

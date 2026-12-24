@@ -1,7 +1,7 @@
 import banco from '../repository/connection.js';
 
 // Escalas dos cultos (canvas: Escalas e Minhas escalas).
-// O pastor monta a escala; o obreiro vê as dele no app (ligado ao membro pelo código de membro) e confirma
+// O pastor monta a escala; o ceifeiro vê as dele no app (ligado ao membro pelo código de membro) e confirma
 // ou pede troca. Toda consulta usa a igreja da sessão: o id que vem do navegador nunca basta sozinho.
 
 export class EscalaError extends Error {}
@@ -54,7 +54,7 @@ export function lerEscala(body, hoje) {
   return { titulo: nome, data, hora, itens: lista, repetir: semanas };
 }
 
-// Resposta do obreiro: confirmar ou pedir troca (com o motivo, que o pastor vê).
+// Resposta do ceifeiro: confirmar ou pedir troca (com o motivo, que o pastor vê).
 export function lerResposta(body) {
   const { acao, motivo } = body ?? {};
   if (acao === 'ok') return { status: 'ok', motivo: null };
@@ -184,7 +184,7 @@ export function createEscalas(database = banco) {
     return { vinculado: true, cod_membro, itens: itens.map(i => ({ ...i, hora: hhmm(i.hora) })) };
   });
 
-  // O obreiro só responde à própria linha, e só de escalas de hoje em diante.
+  // O ceifeiro só responde à própria linha, e só de escalas de hoje em diante.
   const responder = (user, id_item, resposta, hoje) => comConexao(async conn => {
     const [[row]] = await conn.query(`SELECT i.id_item FROM escala_item i JOIN escala e ON e.id_escala = i.id_escala
       WHERE i.id_item = ? AND e.id_igreja = ? AND e.data >= ? AND i.id_membro IN (${MEUS})`, [id_item, user.id_igreja, hoje, user.id_user]);

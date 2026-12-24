@@ -4,7 +4,7 @@ import visitas, { VisitaError, lerPresenca } from '../services/visitasServices.j
 import { hojeBrasilia } from '../helpers/consentimento.js';
 
 // Escalas da igreja de quem está logado (a igreja vem da sessão).
-// O pastor monta e ajusta; "minhas" é a lista do próprio obreiro no app.
+// O pastor monta e ajusta; "minhas" é a lista do próprio ceifeiro no app.
 const routes = express.Router();
 
 const isId = valor => /^[1-9]\d*$/.test(String(valor ?? ''));
@@ -30,12 +30,12 @@ routes.post('/', async (request, response) => {
 routes.get('/minhas', async (request, response) => {
     try {
         const hoje = hojeBrasilia();
-        const [cultos, visitasDoObreiro] = await Promise.all([db.minhas(request.user, hoje), visitas.minhas(request.user, hoje)]);
-        response.status(200).json({ ...cultos, visitas: visitasDoObreiro });
+        const [cultos, visitasDoCeifeiro] = await Promise.all([db.minhas(request.user, hoje), visitas.minhas(request.user, hoje)]);
+        response.status(200).json({ ...cultos, visitas: visitasDoCeifeiro });
     } catch (error) { falha(response, error); }
 });
 
-// Visita de departamento: o obreiro diz se vai.
+// Visita de departamento: o ceifeiro diz se vai.
 routes.put('/minhas/visita/:id_part', async (request, response) => {
     try {
         if (!isId(request.params.id_part)) return naoAchou(response);

@@ -24,7 +24,7 @@ const login = async label => request('/login', { method: 'POST', origin: goodOri
 try {
   const loginA = await login('A'), loginB = await login('B');
   assert.equal(loginA.status, 200); assert.equal(loginB.status, 200);
-  const sessionToken = response => /od_session=([^;]+)/.exec(response.headers.get('set-cookie') || '')?.[1];
+  const sessionToken = response => /ceifeiro_session=([^;]+)/.exec(response.headers.get('set-cookie') || '')?.[1];
   const tokenA = sessionToken(loginA), tokenB = sessionToken(loginB);
   assert.equal(loginA.data.token, undefined, 'login não deve expor o token no corpo');
   const cookie = loginA.headers.get('set-cookie');

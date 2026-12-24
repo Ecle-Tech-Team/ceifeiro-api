@@ -16,7 +16,7 @@ test('cookie HttpOnly autentica; escrita com cookie exige origem permitida', asy
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const base = `http://127.0.0.1:${server.address().port}`;
   try {
-    const cookie = `od_session=${token}`;
+    const cookie = `ceifeiro_session=${token}`;
     assert.equal((await fetch(base, { headers: { Cookie: cookie } })).status, 200);
     assert.equal((await fetch(base, { method: 'POST', headers: { Cookie: cookie, Origin: 'https://attacker.invalid' } })).status, 403);
     assert.equal((await fetch(base, { method: 'POST', headers: { Cookie: cookie, Origin: 'http://localhost:3000' } })).status, 200);

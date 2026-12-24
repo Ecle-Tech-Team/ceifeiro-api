@@ -33,7 +33,7 @@ test('HTTP e MySQL: isolamento A/B, identidade e transação financeira', { skip
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const base = `http://127.0.0.1:${server.address().port}`;
   const churchIds = []; const userIds = []; const departmentIds = []; const memberIds = [];
-  const sessionToken = setCookie => /od_session=([^;]+)/.exec(setCookie || '')?.[1];
+  const sessionToken = setCookie => /ceifeiro_session=([^;]+)/.exec(setCookie || '')?.[1];
   const call = async (method, path, token, body) => {
     const response = await fetch(base + path, { method, headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
     const text = await response.text();
@@ -71,14 +71,14 @@ test('HTTP e MySQL: isolamento A/B, identidade e transação financeira', { skip
     const loginA = await call('POST', '/login', null, { email: userIds[0].email, senha: 'senha-de-teste-123' });
     const loginB = await call('POST', '/login', null, { email: userIds[1].email, senha: 'senha-de-teste-123' });
     assert.equal(loginA.status, 200); assert.equal(loginB.status, 200);
-    assert.match(loginA.setCookie || '', /od_session=.*HttpOnly.*SameSite=Lax/i);
+    assert.match(loginA.setCookie || '', /ceifeiro_session=.*HttpOnly.*SameSite=Lax/i);
     let tokenA = sessionToken(loginA.setCookie);
     const tokenB = sessionToken(loginB.setCookie);
     const cookieA = loginA.setCookie.split(';')[0];
     assert.equal((await fetch(base + `/financas/${a}`, { headers: { Cookie: cookieA } })).status, 200);
     const logout = await fetch(base + '/login/logout', { method: 'POST', headers: { Cookie: cookieA, Origin: 'http://localhost:3000' } });
     assert.equal(logout.status, 200);
-    assert.match(logout.headers.get('set-cookie') || '', /od_session=.*Expires=/i);
+    assert.match(logout.headers.get('set-cookie') || '', /ceifeiro_session=.*Expires=/i);
     assert.equal((await call('GET', `/financas/${a}`)).status, 401);
     assert.equal((await call('GET', `/financas/${a}`, tokenA)).status, 401);
     const reloginA = await call('POST', '/login', null, { email: userIds[0].email, senha: 'senha-de-teste-123' });

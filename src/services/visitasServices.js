@@ -256,7 +256,7 @@ export function createVisitas(database = banco) {
   // Membros ligados ao usuário: mesmo código de membro, na mesma igreja.
   const MEUS = 'SELECT m.id_membro FROM membro m JOIN user u ON u.cod_membro = m.cod_membro AND u.id_igreja = m.id_igreja WHERE u.id_user = ?';
 
-  // Visitas em que o obreiro foi perguntado se vai.
+  // Visitas em que o ceifeiro foi perguntado se vai.
   const minhas = (user, hoje) => comConexao(async conn => {
     const [rows] = await conn.query(`SELECT p.id_part, p.status, p.refazer, v.status AS situacao, v.dep_nome, v.data, v.hora, v.ocasiao, v.transporte, v.saida, d.nome AS destino
       FROM visita_participante p JOIN visita v ON v.id_visita = p.id_visita JOIN igreja d ON d.id_igreja = v.id_destino

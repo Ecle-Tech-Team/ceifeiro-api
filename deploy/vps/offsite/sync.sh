@@ -27,7 +27,7 @@ export RCLONE_CONFIG_BUCKET_REGION="${S3_REGION:-auto}"
 export RCLONE_CONFIG_BUCKET_ACCESS_KEY_ID="$S3_ACCESS_KEY_ID"
 export RCLONE_CONFIG_BUCKET_SECRET_ACCESS_KEY="$S3_SECRET_ACCESS_KEY"
 export RCLONE_CONFIG_BUCKET_NO_CHECK_BUCKET=true
-dest="bucket:${S3_BUCKET}/${S3_PREFIX:-obreiro}"
+dest="bucket:${S3_BUCKET}/${S3_PREFIX:-ceifeiro}"
 
 if [ -n "${BACKUP_CRYPT_PASSWORD:-}" ]; then
   export RCLONE_CONFIG_SEGURO_TYPE=crypt
@@ -41,8 +41,8 @@ else
 fi
 
 send() {
-  rclone copy /backups "$dest" --include 'obreiro-*.sql.gz' --max-depth 1
-  rclone delete "$dest" --include 'obreiro-*.sql.gz*' --min-age "${OFFSITE_KEEP_DAYS:-60}d"
+  rclone copy /backups "$dest" --include 'ceifeiro-*.sql.gz' --max-depth 1
+  rclone delete "$dest" --include 'ceifeiro-*.sql.gz*' --min-age "${OFFSITE_KEEP_DAYS:-60}d"
   echo "Backup externo em dia ($(date '+%F %T'))."
 }
 
@@ -57,7 +57,7 @@ case "${1:-loop}" in
     echo "Baixado em backups/restaurados/$2"
     ;;
   loop)
-    echo "Enviando /backups para ${S3_BUCKET}/${S3_PREFIX:-obreiro} a cada ${OFFSITE_EVERY_MINUTES:-60} min, guardando ${OFFSITE_KEEP_DAYS:-60} dias."
+    echo "Enviando /backups para ${S3_BUCKET}/${S3_PREFIX:-ceifeiro} a cada ${OFFSITE_EVERY_MINUTES:-60} min, guardando ${OFFSITE_KEEP_DAYS:-60} dias."
     while true; do
       send || echo "Falha no envio externo de $(date '+%F %T')" >&2
       sleep $(( ${OFFSITE_EVERY_MINUTES:-60} * 60 ))

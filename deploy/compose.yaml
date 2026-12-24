@@ -1,7 +1,7 @@
 # Ceifeiro numa máquina só (TrueNAS SCALE ou qualquer Linux com Docker).
 #
-#   Pastas lado a lado:  <base>/obreiro-digital-api  e  <base>/Obreiro-Digital
-#   cd <base>/obreiro-digital-api/deploy && cp .env.example .env   # preencha (docs/DEPLOY.md)
+#   Pastas lado a lado:  <base>/ceifeiro-api  e  <base>/ceifeiro
+#   cd <base>/ceifeiro-api/deploy && cp .env.example .env   # preencha (docs/DEPLOY.md)
 #   docker compose up -d --build
 #
 # Serviços (um processo cada):
@@ -88,7 +88,7 @@ services:
   frontend:
     <<: *restart
     build:
-      context: ../../Obreiro-Digital
+      context: ../../ceifeiro
       dockerfile: Dockerfile.staging
       args:
         # Caminho relativo: o mesmo build funciona pela rede local e pelo domínio.

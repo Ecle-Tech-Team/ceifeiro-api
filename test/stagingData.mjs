@@ -4,7 +4,7 @@ import { hashPassword } from '../src/helpers/password.js';
 
 dotenv.config({ path: '../.env.staging' });
 const database = process.argv[3] || process.env.DB_NAME;
-const restore = database === 'obreiro_staging_restore';
+const restore = database === 'ceifeiro_staging_restore';
 const connection = await mysql.createConnection({
   host: '127.0.0.1', port: 3308, user: restore ? 'root' : process.env.DB_USER,
   password: restore ? process.env.MYSQL_ROOT_PASSWORD : process.env.DB_PASSWORD, database,
