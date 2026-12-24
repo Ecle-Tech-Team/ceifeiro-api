@@ -5,6 +5,7 @@ import { createServer } from 'node:http';
 import mysql from 'mysql2/promise';
 import dotenv from 'dotenv';
 import { readFileSync } from 'node:fs';
+import { cnpjDeTeste } from './cnpjDeTeste.mjs';
 
 test('HTTP e MySQL: isolamento A/B, identidade e transação financeira', { skip: process.env.SECURITY_INTEGRATION !== '1' }, async () => {
   dotenv.config({ path: '../.env' });
@@ -147,7 +148,7 @@ test('HTTP e MySQL: isolamento A/B, identidade e transação financeira', { skip
     const pmEmail = `pm-${Date.now()}@example.invalid`;
     await db.query('INSERT INTO user(cod_membro,nome,email,senha,birth,cargo,id_igreja) VALUES (?,?,?,?,?,?,?)', ['pm', 'Pastor Matriz', pmEmail, await hashPassword('senha-de-teste-123'), '2000-01-01', 'Pastor Matriz', a]);
     const pmToken = sessionToken((await call('POST', '/login', null, { email: pmEmail, senha: 'senha-de-teste-123' })).setCookie);
-    const filialData = { nome: 'Filial Teste', cnpj: '00.000.000/0002-00', data_fundacao: '2020-02-02', setor: 'Norte', ministerio: 'Teste', cep: '01001000', endereco: 'Rua B', bairro: 'Centro', cidade: 'São Paulo' };
+    const filialData = { nome: 'Filial Teste', cnpj: cnpjDeTeste(), data_fundacao: '2020-02-02', setor: 'Norte', ministerio: 'Teste', cep: '01001000', endereco: 'Rua B', bairro: 'Centro', cidade: 'São Paulo' };
     assert.equal((await call('POST', '/igreja/filial', tokenB, filialData)).status, 403); // Pastor comum não cria filial
     const filial = await call('POST', '/igreja/filial', pmToken, filialData);
     assert.equal(filial.status, 201, JSON.stringify(filial.body));

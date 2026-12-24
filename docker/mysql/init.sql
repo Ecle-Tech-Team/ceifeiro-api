@@ -14,6 +14,7 @@ CREATE TABLE igreja (
     id_igreja INT AUTO_INCREMENT PRIMARY KEY,
     nome VARCHAR(150) NOT NULL,
     cnpj VARCHAR(20) NOT NULL,
+    cnpj_chave VARCHAR(14) NULL,            -- CNPJ sem pontuação, para não repetir
     data_fundacao DATE,
     setor VARCHAR(200),
     ministerio VARCHAR(150),
@@ -24,6 +25,7 @@ CREATE TABLE igreja (
     id_matriz INT DEFAULT NULL,
     termos_versao VARCHAR(20) NULL,         -- termos e contrato de tratamento aceitos no cadastro
     termos_aceitos_em DATETIME NULL,
+    UNIQUE KEY uq_igreja_cnpj (cnpj_chave),
     FOREIGN KEY (id_matriz) REFERENCES igreja(id_igreja) ON DELETE SET NULL
 );
 

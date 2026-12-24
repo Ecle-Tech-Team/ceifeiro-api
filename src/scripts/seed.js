@@ -9,6 +9,7 @@ import 'dotenv/config';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import { hashPassword } from '../helpers/password.js';
+import { limparCnpj } from '../helpers/cnpj.js';
 
 export const DEMO_PASSWORD = 'ceifeiro-demo-123';
 export const DEMO_USERS = [
@@ -33,8 +34,8 @@ export async function seed(db, { log = console.log } = {}) {
   try {
     const igreja = async (nome, setor, id_matriz, extra) => {
       const [r] = await db.query(
-        'INSERT INTO igreja (nome,cnpj,data_fundacao,setor,ministerio,cep,endereco,bairro,cidade,id_matriz) VALUES (?,?,?,?,?,?,?,?,?,?)',
-        [nome, extra.cnpj, extra.fundacao, setor, 'Ministério Esperança', extra.cep, extra.endereco, extra.bairro, 'São Paulo', id_matriz]);
+        'INSERT INTO igreja (nome,cnpj,cnpj_chave,data_fundacao,setor,ministerio,cep,endereco,bairro,cidade,id_matriz) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+        [nome, extra.cnpj, limparCnpj(extra.cnpj), extra.fundacao, setor, 'Ministério Esperança', extra.cep, extra.endereco, extra.bairro, 'São Paulo', id_matriz]);
       await db.query('INSERT INTO saldo (saldo_atual,data_atualizacao,id_igreja) VALUES (0,CURDATE(),?)', [r.insertId]);
       return r.insertId;
     };

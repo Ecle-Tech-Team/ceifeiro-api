@@ -132,6 +132,18 @@ sudo docker image prune -f
 
 O `migrate.js` só aplica o que falta (`Nenhuma migration pendente.` quando não há nada).
 
+### CNPJ repetido
+
+Desde a migration `024_cnpj_unico.sql`, cada igreja tem um CNPJ só dela. Igrejas que já repetiam
+um CNPJ continuam funcionando, mas ficam com `cnpj_chave` vazia. Para listar, depois do `migrate.js`:
+
+```sql
+SELECT id_igreja, nome, cnpj, id_matriz FROM igreja WHERE cnpj_chave IS NULL ORDER BY cnpj;
+```
+
+A lista também traz CNPJ incompleto e cadastros públicos abandonados. Para resolver, o pastor corrige o
+CNPJ em Configurações › Dados da igreja.
+
 ## Problemas comuns
 
 | Sintoma | O que ver |

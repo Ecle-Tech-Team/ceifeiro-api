@@ -3,6 +3,7 @@
 //
 // Quem muda status e datas é só o que o Asaas informa (webhook ou conferência). O retorno do
 // navegador depois do pagamento nunca ativa nada.
+import { limparCnpj } from '../helpers/cnpj.js';
 import banco from '../repository/connection.js';
 import { createAsaasClient } from './asaas.js';
 import { cabe, usoDaRede } from './limitesServices.js';
@@ -158,7 +159,7 @@ export function createCobrancaService({ database = banco, asaas = createAsaasCli
     if (!base.provedor_cliente) {
       const criado = await asaas.criarCliente({
         name: base.nome,
-        cpfCnpj: String(base.cnpj ?? '').replace(/\D/g, ''),
+        cpfCnpj: limparCnpj(base.cnpj),
         email: user.email,
         externalReference: `igreja-${base.id_igreja}`,
       });

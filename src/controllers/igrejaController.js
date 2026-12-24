@@ -1,12 +1,22 @@
 import express, { request, response } from 'express';
 import db from '../services/igrejaServices.js';
 import verifyJWT from '../middlewares/jwt.js';
-import { generateRegistrationToken } from '../helpers/userFeatures.js';
+import { generateRegistrationToken, verifyRegistrationToken } from '../helpers/userFeatures.js';
+import { CnpjError } from '../helpers/cnpj.js';
 import securityRepository from '../repository/securityRepository.js';
 import filiais, { FilialError } from '../services/filialServices.js';
 import { LimiteError } from '../services/limitesServices.js';
 
 const routes = express.Router();
+
+// Problema no CNPJ: o código deixa a tela mostrar a mensagem no próprio campo.
+const erroDeCnpj = (response, error) => error instanceof CnpjError && response.status(error.status).json({ code: error.code, message: error.message });
+
+// Igreja do cadastro que esta aba já começou, se o código dela ainda vale.
+function cadastroIniciado(token) {
+  if (typeof token !== 'string' || !token) return null;
+  try { return verifyRegistrationToken(token); } catch { return null; }
+}
 
 routes.post('/', async (request, response) => {
     try {
@@ -26,9 +36,12 @@ routes.post('/', async (request, response) => {
           }
         }
 
-        const id_igreja = await db.createIgreja(nome, cnpj, data_fundacao, setor, ministerio, cep, endereco, bairro, cidade, id_matriz || null, termos_versao);
+        const iniciado = cadastroIniciado(request.body.registration_token);
+        const retomou = iniciado && await db.retomarCadastro(iniciado, { nome, cnpj, data_fundacao, setor, ministerio, cep, endereco, bairro, cidade, termos_versao });
+        const id_igreja = retomou ? iniciado : await db.createIgreja(nome, cnpj, data_fundacao, setor, ministerio, cep, endereco, bairro, cidade, id_matriz || null, termos_versao);
         response.status(201).json({ message: 'Cadastro da igreja realizado com sucesso.', id_igreja, nome, registration_token: generateRegistrationToken(id_igreja) });
     } catch (error) {
+        if (erroDeCnpj(response, error)) return;
         response.status(500).send('Erro interno.');
     }
 });
@@ -39,6 +52,7 @@ routes.post('/filial', async (request, response) => {
         const id_igreja = await filiais.createFilial(request.user.id_igreja, request.body);
         response.status(201).json({ message: 'Filial cadastrada.', id_igreja });
     } catch (error) {
+        if (erroDeCnpj(response, error)) return;
         if (error instanceof FilialError) return response.status(error.status).json({ message: error.message });
         if (error instanceof LimiteError) return response.status(error.status).json({ code: error.code, message: error.message });
         response.status(500).json({ message: 'Erro interno.' });
@@ -64,6 +78,7 @@ routes.put('/:id_igreja', verifyJWT, async (request, response) => {
 
         response.status(200).send({ message: "Igreja atualizada com sucesso." });
     } catch (error) {
+        if (erroDeCnpj(response, error)) return;
         response.status(500).send('Erro interno.');
     }
 });
