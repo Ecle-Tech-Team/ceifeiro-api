@@ -101,11 +101,11 @@ test('HTTP e MySQL: isolamento A/B, identidade e transação financeira', { skip
     assert.equal(lastDelete.status, 409); assert.match(lastDelete.body.message, /pelo menos um pastor/);
     assert.equal((await call('PUT', `/cadastro/${userIds[0].id}`, tokenA, { cargo: 'Ceifeiro' })).status, 409);
     // Celular com DDD e formatado é aceito e guardado só com dígitos; número inválido recebe 400.
-    const memberWithPhone = await call('POST', '/membro', tokenA, { cod_membro: 'tel', nome: 'Membro Celular', numero: '(11) 98765-4321', birth: '2000-01-01', novo_convertido: 'Não' });
+    const memberWithPhone = await call('POST', '/membro', tokenA, { consentimento_em: '2026-01-01', consentimento_forma: 'assinado', cod_membro: 'tel', nome: 'Membro Celular', numero: '(11) 98765-4321', birth: '2000-01-01', novo_convertido: 'Não' });
     assert.equal(memberWithPhone.status, 201, JSON.stringify(memberWithPhone.body));
     const [[savedPhone]] = await db.query("SELECT numero FROM membro WHERE id_igreja = ? AND cod_membro = 'tel'", [a]);
     assert.equal(savedPhone.numero, '11987654321');
-    assert.equal((await call('POST', '/membro', tokenA, { cod_membro: 'tel2', nome: 'Membro Errado', numero: '1234', birth: '2000-01-01', novo_convertido: 'Não' })).status, 400);
+    assert.equal((await call('POST', '/membro', tokenA, { consentimento_em: '2026-01-01', consentimento_forma: 'assinado', cod_membro: 'tel2', nome: 'Membro Errado', numero: '1234', birth: '2000-01-01', novo_convertido: 'Não' })).status, 400);
     const create = await call('POST', '/financas', tokenA, { tipo: 'Entrada', categoria: 'Oferta Simples', valor: '10.25', descricao: 'teste', data: '2026-10-05', id_igreja: a });
     assert.equal(create.status, 201, String(create.body));
     const invalidAmount = await call('POST', '/financas', tokenA, { tipo: 'Entrada', categoria: 'Oferta Simples', valor: '-1.00', descricao: 'teste', data: '2026-10-05', id_igreja: a });
