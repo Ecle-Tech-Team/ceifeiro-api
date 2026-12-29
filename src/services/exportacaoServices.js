@@ -9,7 +9,7 @@ import { verifyPassword } from '../helpers/password.js';
 export const CONSULTAS = Object.freeze({
   usuarios: 'SELECT nome, email, cod_membro, birth, cargo FROM user WHERE id_igreja = :igreja ORDER BY nome, id_user',
   membros: `SELECT m.nome, m.numero, m.birth, d.nome AS departamento, m.novo_convertido, m.cod_membro, m.responsavel,
-      m.consentimento_em, m.consentimento_forma, a.celular AS app_celular, a.criado_em AS app_desde, a.ultimo_acesso AS app_ultimo_acesso
+      m.consentimento_em, m.consentimento_forma, m.criado_em, a.celular AS app_celular, a.criado_em AS app_desde, a.ultimo_acesso AS app_ultimo_acesso
     FROM membro m LEFT JOIN departamentos d ON d.id_departamento = m.id_departamento LEFT JOIN membro_acesso a ON a.id_membro = m.id_membro
     WHERE m.id_igreja = :igreja ORDER BY m.nome, m.id_membro`,
   departamentos: `SELECT d.nome, d.tipo, d.birth, d.data_congresso, r.nome AS regente,

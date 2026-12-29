@@ -167,6 +167,24 @@ test('HTTP e MySQL: isolamento A/B, identidade e transação financeira', { skip
     assert.ok(!JSON.stringify(comTotais.body).includes('Membro da Filial'));
     for (const path of [`/membro/matriz/${idFilial}`, `/cadastro/matriz/${idFilial}`, `/departamento/matriz/${idFilial}`, `/membro/${naFilial.insertId}`]) assert.equal((await call('GET', path, pmToken)).status, 403, path);
     assert.equal((await call('PUT', '/mover/membro', pmToken, { id_membro: naFilial.insertId, nova_igreja_id: a })).status, 403);
+    // Relatório da rede: totais por igreja, sem lançamento nem nome de pessoa.
+    await db.query('UPDATE membro SET criado_em = ? WHERE id_membro = ?', ['2026-02-01 01:30:00', naFilial.insertId]); // 31/01 em Brasília
+    const [visFilial] = await db.query("INSERT INTO visitante(nome,data_visita,id_igreja,etapa) VALUES ('Visitante da Filial','2026-01-10',?,'volt')", [idFilial]);
+    for (const [tipo, categoria, valor, data, membro] of [['Entrada', 'Dízimo', '100.10', '2026-01-05', naFilial.insertId], ['Entrada', 'Dízimo', '50.05', '2026-02-05', null], ['Saída', 'Eventos', '30.00', '2026-02-06', null], ['Entrada', 'Dízimo', '7.00', '2025-12-31', null]]) {
+      await db.query("INSERT INTO financas(tipo,categoria,valor,descricao,data,id_membro,id_igreja) VALUES (?,?,?,'Descrição da Filial',?,?,?)", [tipo, categoria, valor, data, membro, idFilial]);
+    }
+    const rede = await call('GET', '/rede/relatorio/2026-01-01/2026-02-28', pmToken);
+    assert.equal(rede.status, 200, JSON.stringify(rede.body));
+    assert.deepEqual(rede.body.igrejas.map(i => [i.id_igreja, i.matriz]), [[a, true], [idFilial, false]]);
+    const daFilial = rede.body.igrejas[1];
+    assert.deepEqual([daFilial.entradas, daFilial.saidas, daFilial.entradas_antes], ['150.15', '30.00', '7.00']);
+    assert.deepEqual(daFilial.meses, [{ mes: '2026-01', entradas: '100.10', saidas: '0.00', visitantes: 1, cadastros: 1 }, { mes: '2026-02', entradas: '50.05', saidas: '30.00', visitantes: 0, cadastros: 0 }]);
+    assert.deepEqual([daFilial.membros, daFilial.faixas.jovens, daFilial.visitantes, daFilial.voltaram, daFilial.cadastros], [1, 1, 1, 1, 1]);
+    for (const texto of ['Membro da Filial', 'Visitante da Filial', 'Descrição da Filial']) assert.ok(!JSON.stringify(rede.body).includes(texto), texto);
+    assert.equal((await call('GET', '/rede/relatorio/2026-02-30/2026-03-01', pmToken)).status, 400);
+    assert.equal((await call('GET', '/rede/relatorio/2026-01-01/2026-02-28', tokenB)).status, 403);
+    await db.query('DELETE FROM financas WHERE id_igreja = ?', [idFilial]);
+    await db.query('DELETE FROM visitante WHERE id_visitante = ?', [visFilial.insertId]);
     await db.query('DELETE FROM membro WHERE id_membro = ?', [naFilial.insertId]);
     const invite1 = await call('POST', '/convite', pmToken, { id_igreja: idFilial });
     assert.equal(invite1.status, 201); assert.ok(invite1.body.token.length >= 40);

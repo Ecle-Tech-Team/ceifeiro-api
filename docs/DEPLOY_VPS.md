@@ -65,6 +65,9 @@ publicadas pelo Docker ignoram o `ufw`. Aqui só o caddy publica portas, e elas 
 | `app` | o que a Vercel mostrar | projeto `ceifeiro` › Settings › Domains |
 | `@` e `www` | o que a Vercel mostrar | projeto do site de apresentação › Settings › Domains |
 
+Desde 29/12/2026 o domínio usa os servidores de DNS da Vercel (`ns1` e `ns2.vercel-dns.com`): crie o
+registro `api` na Vercel, em Domains › `ceifeiro.com.br` › DNS Records, e não no registro.br.
+
 O site de apresentação (`ceifeiro.com.br`) não depende da VPS e pode ir ao ar antes: o passo a passo
 está no README do repositório dele.
 

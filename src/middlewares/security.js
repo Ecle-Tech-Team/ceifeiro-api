@@ -57,7 +57,7 @@ export function createSecurityGate(repository) {
       }
       const own = Number(user.id_igreja);
       // allowBranch: a matriz lê o cadastro da filial (nome, endereço, CNPJ) e a usa como destino.
-      // Das pessoas da filial ela só tem os totais (GET /igreja/filiais).
+      // Das pessoas e do dinheiro da filial ela só tem os totais (GET /igreja/filiais e /rede/relatorio).
       const allowedChurch = async (id, allowBranch = false) => {
         if (!isId(id)) return false;
         if (Number(id) === own) return true;
@@ -259,6 +259,8 @@ export function createSecurityGate(repository) {
       if (module === 'auditoria') return parts.length === 1 && ['GET', 'POST'].includes(request.method) && pastor(user) ? next() : deny();
       // Exportar todos os dados da igreja: só pastor; a igreja vem da sessão e o controller confere a senha.
       if (module === 'exportacao') return parts.length === 1 && request.method === 'POST' && pastor(user) ? next() : deny();
+      // Relatório da rede: só o Pastor Matriz; a matriz vem da sessão e saem só totais por igreja.
+      if (module === 'rede') return request.method === 'GET' && first === 'relatorio' && parts.length === 4 && user.cargo === 'Pastor Matriz' ? next() : deny();
       if (module === 'cadastro' && request.method === 'GET' && first === 'cadastro' && (parts.length === 2 || (parts.length === 3 && second === 'igreja'))) return next();
       // Negar por padrão: rota nova precisa de regra explícita aqui.
       return deny();

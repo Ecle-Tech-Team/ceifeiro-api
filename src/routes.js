@@ -24,6 +24,7 @@ import escalas from './controllers/escalasController.js';
 import visitas from './controllers/visitasController.js';
 import acesso from './controllers/acessoController.js';
 import exportacao from './controllers/exportacaoController.js';
+import rede from './controllers/redeController.js';
 
 const route = express();
 
@@ -52,6 +53,7 @@ route.use('/escala', escalas);
 route.use('/visita', visitas);
 route.use('/acesso', acesso);
 route.use('/exportacao', exportacao);
+route.use('/rede', rede);
 
 //http://localhost:3333/(routes)
 

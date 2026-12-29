@@ -7,7 +7,7 @@ import { hojeBrasilia } from '../helpers/consentimento.js';
 // vinculo: quando o membro vem de um visitante ({ id_visitante, id_user, autor, hoje }), o visitante passa a "Virou membro".
 async function createMembro(cod_membro, nome, numero, birth, novo_convertido, id_departamento, id_igreja, consentimento = null, responsavel = null, vinculo = null) {
 
-    const sql = "INSERT INTO membro(cod_membro, nome, numero, birth, novo_convertido, id_departamento, id_igreja, responsavel, consentimento_em, consentimento_forma) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+    const sql = "INSERT INTO membro(cod_membro, nome, numero, birth, novo_convertido, id_departamento, id_igreja, responsavel, consentimento_em, consentimento_forma, criado_em) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())";
 
     const values = [cod_membro, nome, numero, birth, novo_convertido, id_departamento, id_igreja, responsavel ?? null, consentimento?.em ?? null, consentimento?.forma ?? null];
 
@@ -173,7 +173,7 @@ async function exportarDados(id_membro, id_igreja) {
     const conn = await banco.connect();
     try {
         const [[membro]] = await conn.query(`SELECT m.cod_membro, m.nome, m.numero, DATE_FORMAT(m.birth, '%Y-%m-%d') AS birth, m.novo_convertido, d.nome AS departamento,
-              m.responsavel, DATE_FORMAT(m.consentimento_em, '%Y-%m-%d') AS consentimento_em, m.consentimento_forma, i.nome AS igreja
+              m.responsavel, DATE_FORMAT(m.consentimento_em, '%Y-%m-%d') AS consentimento_em, m.consentimento_forma, m.criado_em, i.nome AS igreja
             FROM membro m JOIN igreja i ON i.id_igreja = m.id_igreja LEFT JOIN departamentos d ON d.id_departamento = m.id_departamento
             WHERE m.id_membro = ? AND m.id_igreja = ?`, [id_membro, id_igreja]);
         if (!membro) return null;

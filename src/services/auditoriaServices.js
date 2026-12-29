@@ -4,7 +4,7 @@ import banco from '../repository/connection.js';
 // O texto não leva dado pessoal: o alvo vai pelo id (membro, lançamento) e o detalhe é curto e técnico.
 
 // Ações que o navegador pode registrar (exportações feitas no próprio navegador).
-export const ACOES_DO_NAVEGADOR = Object.freeze(['relatorio.exportar', 'informes.baixar']);
+export const ACOES_DO_NAVEGADOR = Object.freeze(['relatorio.exportar', 'rede.exportar', 'informes.baixar']);
 
 const ACOES = Object.freeze({
   'igreja.exportar': 'Exportou todos os dados da igreja',
@@ -16,6 +16,7 @@ const ACOES = Object.freeze({
   'informe.enviar': 'Enviou um informe pelo WhatsApp',
   'informes.baixar': 'Baixou informes em PDF',
   'relatorio.exportar': 'Exportou o relatório financeiro',
+  'rede.exportar': 'Exportou o relatório da rede',
   'carta.emitir': 'Emitiu uma carta',
   'orcamento.salvar': 'Salvou o orçamento do ano',
   'app.convidar': 'Convidou um membro para o app',

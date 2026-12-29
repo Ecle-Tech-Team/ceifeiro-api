@@ -24,6 +24,8 @@ const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())
 // Data a "dias" de hoje (negativo = passado).
 const day = dias => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + dias); return iso(d); };
 // Nascimento com dia e mês relativos a hoje: aparece como aniversário do mês quando "dias" é pequeno.
+// Dia 10 (ou outro) de "meses" atrás.
+const mesPassado = (meses, dia = 10) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(1); d.setMonth(d.getMonth() - meses); d.setDate(dia); return iso(d); };
 const birth = (anos, dias = 0) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + dias); d.setFullYear(d.getFullYear() - anos); return iso(d); };
 
 export async function seed(db, { log = console.log } = {}) {
@@ -74,8 +76,8 @@ export async function seed(db, { log = console.log } = {}) {
     let m = 1;
     for (const [nome, dep, anos, dias, novo] of membros) {
       const igr = dep ? dep.split('.')[0] : (m > 14 ? 'vilaNova' : 'matriz');
-      await db.query('INSERT INTO membro (cod_membro,nome,numero,birth,novo_convertido,id_departamento,id_igreja) VALUES (?,?,?,?,?,?,?)',
-        [`M-${String(m).padStart(4, '0')}`, nome, `119${String(87650000 + m * 137).slice(0, 8)}`, birth(anos, dias), novo, dep ? deps[dep] : null, ids[igr]]);
+      await db.query('INSERT INTO membro (cod_membro,nome,numero,birth,novo_convertido,id_departamento,id_igreja,criado_em) VALUES (?,?,?,?,?,?,?,?)',
+        [`M-${String(m).padStart(4, '0')}`, nome, `119${String(87650000 + m * 137).slice(0, 8)}`, birth(anos, dias), novo, dep ? deps[dep] : null, ids[igr], `${mesPassado(m % 11)} 15:00:00`]);
       m += 1;
     }
 
@@ -129,6 +131,23 @@ export async function seed(db, { log = console.log } = {}) {
     for (const [tipo, categoria, valor, descricao, dias, igr] of financas) {
       await db.query('INSERT INTO financas (tipo,categoria,valor,descricao,data,id_saldo,id_igreja) SELECT ?,?,?,?,?,id_saldo,id_igreja FROM saldo WHERE id_igreja = ?',
         [tipo, categoria, valor, descricao, day(dias), ids[igr]]);
+    }
+    // O ano para trás, com altos e baixos, para o relatório da rede.
+    for (let meses = 3; meses <= 14; meses += 1) {
+      for (const [igr, base] of [['matriz', 4200], ['vilaNova', 1250], ['monteSiao', 640]]) {
+        const onda = 1 + ((meses * 7) % 5 - 2) / 16;
+        for (const [tipo, categoria, parte, descricao] of [
+          ['Entrada', 'Dízimo', 1, 'Dízimos do mês'], ['Entrada', 'Oferta Simples', 0.27, 'Ofertas dos cultos'],
+          ['Saída', 'Aluguel e contas', 0.42, 'Contas do mês'], ['Saída', 'Manutenção e limpeza', igr === 'monteSiao' && meses < 6 ? 1.1 : 0.2, 'Manutenção'],
+        ]) {
+          await db.query('INSERT INTO financas (tipo,categoria,valor,descricao,data,id_saldo,id_igreja) SELECT ?,?,?,?,?,id_saldo,id_igreja FROM saldo WHERE id_igreja = ?',
+            [tipo, categoria, (base * parte * onda).toFixed(2), descricao, mesPassado(meses), ids[igr]]);
+        }
+        for (let n = 0; n < (meses * 3 + base) % 4; n += 1) {
+          await db.query('INSERT INTO visitante (nome,cristao,data_visita,id_igreja,etapa) VALUES (?,?,?,?,?)',
+            [`Visitante ${meses}.${n + 1}`, n % 2 ? 'Sim' : 'Não', mesPassado(meses, 5 + n * 7), ids[igr], ['cont', 'volt', 'memb', 'prim'][(meses + n) % 4]]);
+        }
+      }
     }
     // Saldo = entradas - saídas de cada igreja.
     await db.query(`UPDATE saldo s SET saldo_atual = (

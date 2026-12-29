@@ -337,3 +337,13 @@ test('departamento de louvor e regente: só pastor e só departamento da própri
   assert.deepEqual(await runRequest('PUT', '/departamento/201/app', 1, { tipo: 'louvor' }), { status: 403, writes: 0 });
   assert.deepEqual(await runRequest('PUT', '/departamento/101/app', 3, { tipo: 'louvor' }), { status: 403, writes: 0 });
 });
+
+test('relatório da rede: só o Pastor Matriz, e só leitura', async () => {
+  const url = '/rede/relatorio/2026-01-01/2026-12-31';
+  assert.deepEqual(await runRequest('GET', url, 5), { status: 200, writes: 1 });
+  for (const user of [1, 3, 4]) assert.deepEqual(await runRequest('GET', url, user), { status: 403, writes: 0 });
+  assert.deepEqual(await runRequest('GET', url), { status: 401, writes: 0 });
+  for (const [metodo, rota] of [['POST', url], ['GET', '/rede'], ['GET', '/rede/relatorio'], ['GET', '/rede/relatorio/2026-01-01'], ['GET', `${url}/31`], ['GET', '/rede/outra/a/b']]) {
+    assert.deepEqual(await runRequest(metodo, rota, 5), { status: 403, writes: 0 }, `${metodo} ${rota}`);
+  }
+});
