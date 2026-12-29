@@ -4,7 +4,7 @@ A matriz assina, e as filiais usam a assinatura dela. A situação fica na tabel
 
 ## Planos
 
-Todo plano tem o sistema completo; muda quantas igrejas e membros cabem, as funções de rede e o suporte. Os valores vêm do documento "Ceifeiro — planos de assinatura" (27/11/2026) e estão na migration `013`.
+Todo plano tem o sistema completo; muda quantas igrejas e membros cabem, as funções de rede e o suporte. Os valores vêm do documento "Ceifeiro — planos de assinatura" (27/11/2026) e estão na migration `013` (os recursos listados foram ajustados na `025`). O relatório da rede vale em todos os planos, menos no Semente, que é para uma igreja só: `GET /rede/relatorio` responde **403** (`code: PLANO_RECURSO`) quando o plano não permite filiais.
 
 | Plano | Mensal | Igrejas | Membros | Suporte |
 | --- | --- | --- | --- | --- |

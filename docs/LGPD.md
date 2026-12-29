@@ -112,7 +112,7 @@ Migration `016_lgpd.sql`.
    `0` desliga. Os termos avisam que o que foi apagado some dos backups em até 60 dias.
 7. **Registro de atividades (art. 37).** Tabela `auditoria`, sem dado pessoal no texto (o alvo vai
    pelo id). Registra: exportar dados da igreja e de membro, excluir membro e visitante, importar membros,
-   gerar recibo, enviar informe, baixar informes em PDF e exportar o relatório (os dois últimos são
+   gerar recibo, enviar informe, baixar informes em PDF e exportar os relatórios (estes últimos são
    feitos no navegador, que avisa via `POST /auditoria`, aceito só para essas ações).
    Pastores veem em Configurações › Registro de atividades.
 8. **Plano de incidente (art. 48).** `docs/INCIDENTES.md`.
@@ -126,6 +126,12 @@ Migration `016_lgpd.sql`.
 11. **Matriz e filiais.** Cada igreja cuida das suas pessoas. A matriz vê o cadastro da filial, o nome do
     pastor e os totais de membros, ceifeiros e departamentos (`GET /igreja/filiais`), sem lista de
     pessoas. Só move para uma filial quem é da própria matriz.
+12. **Relatório da rede.** `GET /rede/relatorio/:de/:ate`, só para o Pastor Matriz. Soma por igreja:
+    pessoas por faixa de idade, visitantes por etapa, entradas e saídas por mês e por categoria, e
+    atividades. Decisão de 29/12/2026: a matriz vê os totais do financeiro das filiais, nunca
+    lançamento, descrição ou nome. A API não envia esses dados (`test/rede.test.js` confere), os termos
+    explicam e o pastor da filial lê o aviso na tela Relatório financeiro. Exportar fica no registro de
+    atividades da matriz.
 
 ### App do membro (migration `022_app_membro.sql`)
 

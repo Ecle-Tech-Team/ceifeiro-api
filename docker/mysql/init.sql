@@ -70,6 +70,7 @@ CREATE TABLE membro (
     responsavel VARCHAR(150) NULL,          -- quem autorizou pelo menor de 12 anos (LGPD art. 14)
     consentimento_em DATE NULL,             -- consentimento do titular (LGPD art. 11)
     consentimento_forma VARCHAR(20) NULL,   -- assinado, verbal, online ou importacao
+    criado_em DATETIME NULL,                -- cadastro (UTC); vazio para quem veio por planilha (025)
     FOREIGN KEY (id_departamento) REFERENCES departamentos (id_departamento),
     FOREIGN KEY (id_igreja) REFERENCES igreja(id_igreja)
 );
@@ -234,9 +235,9 @@ INSERT INTO planos (codigo, nome, descricao, preco_mensal, max_filiais, max_memb
   ('semente', 'Semente', 'Igreja pequena ou começando', 29.90, 0, 150, 'Suporte por email',
     JSON_ARRAY(JSON_OBJECT('t', 'Membros, visitantes e departamentos'), JSON_OBJECT('t', 'Eventos, avisos e telão'), JSON_OBJECT('t', 'Financeiro, relatório e estoque')), 1),
   ('essencial', 'Essencial', 'Igreja com poucas congregações', 49.90, 3, 300, 'Suporte por email',
-    JSON_ARRAY(JSON_OBJECT('t', 'Tudo do Semente'), JSON_OBJECT('t', 'Filiais, convite de pastor e movimentação'), JSON_OBJECT('t', 'Eventos e avisos globais, pedidos à matriz')), 2),
+    JSON_ARRAY(JSON_OBJECT('t', 'Tudo do Semente'), JSON_OBJECT('t', 'Filiais, convite de pastor e movimentação'), JSON_OBJECT('t', 'Eventos e avisos globais, pedidos à matriz'), JSON_OBJECT('t', 'Relatório consolidado da rede')), 2),
   ('crescer', 'Crescer', 'Igreja com várias congregações', 89.90, 10, NULL, 'Suporte por email e WhatsApp',
-    JSON_ARRAY(JSON_OBJECT('t', 'Tudo do Essencial'), JSON_OBJECT('t', 'Relatório consolidado da rede', 'breve', true), JSON_OBJECT('t', 'Perfis de acesso (tesoureiro, secretário)', 'breve', true)), 3),
+    JSON_ARRAY(JSON_OBJECT('t', 'Tudo do Essencial')), 3),
   ('rede', 'Rede', 'Campo, ministério ou convenção', 199.90, NULL, NULL, 'Suporte prioritário por WhatsApp',
     JSON_ARRAY(JSON_OBJECT('t', 'Tudo do Crescer'), JSON_OBJECT('t', 'Portal do membro', 'breve', true), JSON_OBJECT('t', 'Acima de 50 filiais, combinamos o plano')), 4)
 AS novo
@@ -653,4 +654,6 @@ INSERT INTO schema_migrations (name) VALUES
     ('020_visitas.sql'),
     ('021_visita_presenca.sql'),
     ('022_app_membro.sql'),
-    ('023_orcamento.sql');
+    ('023_orcamento.sql'),
+    ('024_cnpj_unico.sql'),
+    ('025_relatorio_rede.sql');
