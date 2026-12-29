@@ -85,6 +85,8 @@ test('assinatura vencida: tela de assinatura, relato de erro e a própria conta 
   assert.equal((await call('GET', '/assinatura/planos', 1)).status, 200);
   assert.equal((await call('POST', '/report', 1, { motivo: 'x' })).status, 200);
   assert.equal((await call('PUT', '/cadastro/1', 1, { nome: 'Novo' })).status, 200);
+  // Quem está saindo ainda precisa levar os dados da igreja (termos, seção 7).
+  assert.equal((await call('POST', '/exportacao', 1)).status, 200);
 });
 
 test('teste em andamento não bloqueia; rotas de assinatura só aceitam GET por enquanto', async () => {

@@ -203,18 +203,28 @@ async function exportarDados(id_membro, id_igreja) {
             WHERE id_membro = ? AND id_igreja = ? ORDER BY data_visita`, [id_membro, id_igreja]);
         const [informes] = await conn.query(`SELECT ano, DATE_FORMAT(enviado_em, '%Y-%m-%dT%H:%i:%sZ') AS enviado_em, total FROM informe_envio
             WHERE id_membro = ? AND id_igreja = ? ORDER BY ano`, [id_membro, id_igreja]);
+        const [cartas] = await conn.query(`SELECT ano, numero, tipo, destino, observacao, emitida_em, validade, emitida_por FROM carta
+            WHERE id_membro = ? AND id_igreja = ? ORDER BY ano, numero`, [id_membro, id_igreja]);
+        const [escalas] = await conn.query(`SELECT e.data, e.hora, e.titulo, i.funcao, i.status, i.motivo FROM escala_item i
+            JOIN escala e ON e.id_escala = i.id_escala WHERE i.id_membro = ? AND e.id_igreja = ? ORDER BY e.data, e.hora, i.id_item`, [id_membro, id_igreja]);
+        const [visitas] = await conn.query(`SELECT v.data, d.nome AS destino, v.ocasiao, p.status FROM visita_participante p
+            JOIN visita v ON v.id_visita = p.id_visita JOIN igreja d ON d.id_igreja = v.id_destino
+            WHERE p.id_membro = ? AND v.id_origem = ? ORDER BY v.data, v.id_visita`, [id_membro, id_igreja]);
         // App do membro: a conta (sem a senha), o que a pessoa guardou e o que respondeu.
         const [[conta]] = await conn.query(`SELECT celular, hinario, notificacoes, DATE_FORMAT(termos_em, '%Y-%m-%dT%H:%i:%sZ') AS termos_em,
               DATE_FORMAT(criado_em, '%Y-%m-%dT%H:%i:%sZ') AS criado_em, DATE_FORMAT(ultimo_acesso, '%Y-%m-%dT%H:%i:%sZ') AS ultimo_acesso
             FROM membro_acesso WHERE id_membro = ?`, [id_membro]);
         const [favoritos] = await conn.query('SELECT hinario, numero FROM membro_favorito WHERE id_membro = ? ORDER BY criado_em', [id_membro]);
+        const [recentes] = await conn.query('SELECT hinario, numero, visto_em FROM membro_recente WHERE id_membro = ? ORDER BY visto_em', [id_membro]);
         const [playlists] = await conn.query(`SELECT p.nome, p.descricao, h.hinario, h.numero FROM membro_playlist p
             LEFT JOIN membro_playlist_hino h ON h.id_playlist = p.id_playlist WHERE p.id_membro = ? ORDER BY p.id_playlist, h.criado_em`, [id_membro]);
         const [presencas] = await conn.query(`SELECT g.titulo, DATE_FORMAT(g.data, '%Y-%m-%d') AS data, p.status FROM grupo_presenca p
             JOIN grupo_evento g ON g.id_gevento = p.id_gevento WHERE p.id_membro = ? ORDER BY g.data`, [id_membro]);
         const [pedidosInforme] = await conn.query('SELECT ano FROM informe_pedido WHERE id_membro = ? ORDER BY ano', [id_membro]);
-        return { membro, contribuicoes, visitantes_convidados: visitantes, informes_enviados: informes,
-            app: conta ? { conta, favoritos, playlists, presencas, informes_pedidos: pedidosInforme.map(r => r.ano) } : null };
+        // Tirar o acesso apaga só a conta: o que a pessoa guardou no app continua aqui e também é dela.
+        const usou = conta || [favoritos, recentes, playlists, presencas, pedidosInforme].some(l => l.length);
+        return { membro, contribuicoes, visitantes_convidados: visitantes, informes_enviados: informes, cartas, escalas, visitas,
+            app: usou ? { conta: conta ?? null, favoritos, recentes, playlists, presencas, informes_pedidos: pedidosInforme.map(r => r.ano) } : null };
     } finally { await conn.end(); }
 }
 

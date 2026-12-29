@@ -7,6 +7,7 @@ import banco from '../repository/connection.js';
 export const ACOES_DO_NAVEGADOR = Object.freeze(['relatorio.exportar', 'informes.baixar']);
 
 const ACOES = Object.freeze({
+  'igreja.exportar': 'Exportou todos os dados da igreja',
   'membro.exportar': 'Exportou os dados de um membro',
   'membro.excluir': 'Excluiu um membro',
   'membro.importar': 'Importou membros por planilha',

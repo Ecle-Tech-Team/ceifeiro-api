@@ -48,9 +48,9 @@ export function createSecurityGate(repository) {
       request.user = { ...request.user, ...user };
       if (module === 'login' && first === 'logout') return next();
       // Assinatura vencida: a igreja só consulta. Continuam abertos a tela de assinatura, o relato de
-      // erro e a troca dos dados da própria conta (ex.: senha).
+      // erro, a exportação dos dados da igreja e a troca dos dados da própria conta (ex.: senha).
       const propriaConta = module === 'cadastro' && request.method === 'PUT' && Number(first) === Number(user.id_user);
-      if (!leitura(request.method) && module !== 'assinatura' && module !== 'report' && !propriaConta && repository.getSubscription) {
+      if (!leitura(request.method) && module !== 'assinatura' && module !== 'report' && module !== 'exportacao' && !propriaConta && repository.getSubscription) {
         if (situacao(await repository.getSubscription(user.id_igreja)).acesso === 'leitura') {
           return response.status(402).json({ code: 'ASSINATURA_INATIVA', message: 'A assinatura do Ceifeiro desta igreja não está ativa. Dá para consultar tudo, mas não criar, editar ou excluir.' });
         }
@@ -254,6 +254,8 @@ export function createSecurityGate(repository) {
       }
       // Registro de atividades: só pastor; a igreja vem da sessão.
       if (module === 'auditoria') return parts.length === 1 && ['GET', 'POST'].includes(request.method) && pastor(user) ? next() : deny();
+      // Exportar todos os dados da igreja: só pastor; a igreja vem da sessão e o controller confere a senha.
+      if (module === 'exportacao') return parts.length === 1 && request.method === 'POST' && pastor(user) ? next() : deny();
       if (module === 'cadastro' && request.method === 'GET' && first === 'cadastro' && (parts.length === 2 || (parts.length === 3 && second === 'igreja'))) return next();
       // Negar por padrão: rota nova precisa de regra explícita aqui.
       return deny();

@@ -90,9 +90,16 @@ Migration `016_lgpd.sql`.
      "Reportar problema").
    - Ao mudar o texto, subir `TERMOS_VERSAO`.
 4. **Acesso e portabilidade (art. 18).** `GET /membro/:id/dados` (só pastor, só a própria igreja)
-   devolve cadastro, contribuições, visitantes convidados e informes enviados. No detalhe do membro,
+   devolve cadastro, contribuições, visitantes convidados, informes enviados, cartas, escalas, visitas e
+   o uso do app (conta sem a senha, favoritos, vistos, playlists e presenças). No detalhe do membro,
    "Exportar dados do membro (.xlsx)" gera uma planilha com uma aba para cada parte.
    - Visitante pode ser excluído (`DELETE /visitante/:id`, lixeira na lista de visitantes).
+   - **Todos os dados da igreja** (seção 7 dos termos): Configurações > Exportar dados, só para pastor.
+     `POST /exportacao` pede a senha de novo (10 tentativas por hora), usa só a igreja da sessão e
+     funciona com a assinatura vencida. A planilha tem uma aba para cada parte. A matriz não recebe os
+     dados das filiais: cada pastor exporta os da sua igreja. Ficam de fora senhas, códigos de acesso e o
+     uso pessoal do app (favoritos, playlists). Tabela nova precisa entrar em `exportacaoServices.js` ou
+     na lista de exceções de `test/exportacao.test.js`.
 5. **WhatsApp.** Recibo e informe (envio de um) mostram o número e pedem confirmação antes de abrir a
    conversa. O envio em lote já mostrava o número de cada pessoa antes de abrir.
 6. **Retenção.** Tarefa diária na API (`retencaoServices.js`), 5 min depois de subir e a cada 24 h:
@@ -104,7 +111,7 @@ Migration `016_lgpd.sql`.
    - avisos do app há mais de `RETENCAO_NOTIFICACOES_MESES` (6).
    `0` desliga. Os termos avisam que o que foi apagado some dos backups em até 60 dias.
 7. **Registro de atividades (art. 37).** Tabela `auditoria`, sem dado pessoal no texto (o alvo vai
-   pelo id). Registra: exportar dados de membro, excluir membro e visitante, importar membros,
+   pelo id). Registra: exportar dados da igreja e de membro, excluir membro e visitante, importar membros,
    gerar recibo, enviar informe, baixar informes em PDF e exportar o relatório (os dois últimos são
    feitos no navegador, que avisa via `POST /auditoria`, aceito só para essas ações).
    Pastores veem em Configurações › Registro de atividades.
