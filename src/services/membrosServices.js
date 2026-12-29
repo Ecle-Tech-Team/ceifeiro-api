@@ -168,26 +168,6 @@ async function selectMembroOnly(id_membro) {
     }
 }
 
-async function selectMembrosPorMatriz(id_matriz) {
-  const sql = `
-   SELECT * FROM membro
-    WHERE id_igreja = ?
-    OR id_igreja IN (
-      SELECT id_igreja FROM igreja WHERE id_matriz = ?
-    )
-  `;
-
-  const conn = await banco.connect();
-  try {
-    const [rows] = await conn.query(sql, [id_matriz, id_matriz]);
-    return rows;
-  } catch (error) {
-    throw error;
-  } finally {
-    await conn.end();
-  }
-}
-
 // Tudo o que a igreja guarda sobre o membro, para atender ao pedido de acesso/portabilidade (LGPD art. 18).
 async function exportarDados(id_membro, id_igreja) {
     const conn = await banco.connect();
@@ -249,4 +229,4 @@ async function deleteMembro(id_membro, id_igreja) {
 }
 
 export default {
-    selectAniversariantes, selectCarteirinha, exportarDados, createMembro, countMembros, updateMembro, selectMembro, selectMembroOnly, getIgrejas, selectDepartamentos, selectMembrosPorMatriz, deleteMembro};
+    selectAniversariantes, selectCarteirinha, exportarDados, createMembro, countMembros, updateMembro, selectMembro, selectMembroOnly, getIgrejas, selectDepartamentos, deleteMembro};

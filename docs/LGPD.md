@@ -123,6 +123,10 @@ Migration `016_lgpd.sql`.
 10. **Aviso na exclusão do membro.** A confirmação diz que as contribuições ficam sem o nome e que
     descrições digitadas à mão não mudam.
 
+11. **Matriz e filiais.** Cada igreja cuida das suas pessoas. A matriz vê o cadastro da filial, o nome do
+    pastor e os totais de membros, ceifeiros e departamentos (`GET /igreja/filiais`), sem lista de
+    pessoas. Só move para uma filial quem é da própria matriz.
+
 ### App do membro (migration `022_app_membro.sql`)
 
 - **Entrada.** Por convite da secretaria (código de 6 caracteres por WhatsApp ou QR, 7 dias) e

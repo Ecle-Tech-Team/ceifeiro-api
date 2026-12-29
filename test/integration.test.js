@@ -159,6 +159,15 @@ test('HTTP e MySQL: isolamento A/B, identidade e transação financeira', { skip
     assert.equal(filialSaldo.total, 1);
     const listed = await call('GET', '/igreja/filiais', pmToken);
     assert.ok(listed.body.some(row => row.id_igreja === idFilial && row.total_pastores === 0));
+    // Das pessoas da filial a matriz só recebe os totais.
+    const [naFilial] = await db.query("INSERT INTO membro(cod_membro,nome,birth,novo_convertido,id_igreja) VALUES ('mf','Membro da Filial','2000-01-01','Sim',?)", [idFilial]);
+    const comTotais = await call('GET', '/igreja/filiais', pmToken);
+    const linhaFilial = comTotais.body.find(row => row.id_igreja === idFilial);
+    assert.deepEqual([linhaFilial.total_membros, linhaFilial.total_ceifeiros, linhaFilial.total_departamentos], [1, 0, 0]);
+    assert.ok(!JSON.stringify(comTotais.body).includes('Membro da Filial'));
+    for (const path of [`/membro/matriz/${idFilial}`, `/cadastro/matriz/${idFilial}`, `/departamento/matriz/${idFilial}`, `/membro/${naFilial.insertId}`]) assert.equal((await call('GET', path, pmToken)).status, 403, path);
+    assert.equal((await call('PUT', '/mover/membro', pmToken, { id_membro: naFilial.insertId, nova_igreja_id: a })).status, 403);
+    await db.query('DELETE FROM membro WHERE id_membro = ?', [naFilial.insertId]);
     const invite1 = await call('POST', '/convite', pmToken, { id_igreja: idFilial });
     assert.equal(invite1.status, 201); assert.ok(invite1.body.token.length >= 40);
     const [[storedInvite]] = await db.query('SELECT token_hash FROM convites WHERE id_igreja = ? LIMIT 1', [idFilial]);

@@ -151,32 +151,6 @@ routes.get('/cadastro/igreja', async (request, response) => {
     }
 });
 
-routes.get('/matriz/:id_igreja', verifyJWT, async (request, response) => {
-    try {
-    const { id_igreja } = request.params;
-
-    const igreja = await securityRepository.getChurch(id_igreja);
-
-    if (!igreja) {
-      return response.status(404).json({ error: "Igreja não encontrada" });
-    }
-
-    let user = [];
-
-    // Se a igreja for uma matriz
-    if (igreja.id_igreja === igreja.id_matriz) {
-      user = await db.selectUsersPorMatriz(igreja.id_igreja);
-    } else {
-      user = await db.selectUserIdIgreja(igreja.id_igreja);
-    }
-
-    response.status(200).json(user);
-  } catch (error) {
-    console.error("Erro ao buscar usuários:", error);
-    response.status(500).json({ error: "Erro ao buscar usuários" });
-  }
-});
-
 routes.delete('/:id_user', verifyJWT, async (request, response) => {
     try {
         const { id_user } = request.params;

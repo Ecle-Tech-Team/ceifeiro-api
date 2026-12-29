@@ -56,6 +56,8 @@ export function createSecurityGate(repository) {
         }
       }
       const own = Number(user.id_igreja);
+      // allowBranch: a matriz lê o cadastro da filial (nome, endereço, CNPJ) e a usa como destino.
+      // Das pessoas da filial ela só tem os totais (GET /igreja/filiais).
       const allowedChurch = async (id, allowBranch = false) => {
         if (!isId(id)) return false;
         if (Number(id) === own) return true;
@@ -65,10 +67,10 @@ export function createSecurityGate(repository) {
       };
       const deny = () => response.status(403).json({ message: 'Acesso negado.' });
       const sameChurch = async id => (await allowedChurch(id)) ? next() : deny();
-      const record = async (table, id, allowBranch = false) => {
+      const record = async (table, id) => {
         if (!isId(id)) return deny();
         const owner = await repository.getOwner(table, id);
-        return owner != null && await allowedChurch(owner, allowBranch) ? next() : deny();
+        return owner != null && await allowedChurch(owner) ? next() : deny();
       };
       if (module === 'financas') {
         if (!pastor(user)) return deny();
@@ -94,7 +96,6 @@ export function createSecurityGate(repository) {
           return next();
         }
         if (first === 'ceifeiros') return sameChurch(second);
-        if (first === 'matriz') return await allowedChurch(second, true) ? next() : deny();
         if (request.method === 'GET' && parts.length === 1) return next();
         if (request.method === 'PUT' || request.method === 'DELETE') {
           if (!isId(first)) return deny();
@@ -114,7 +115,8 @@ export function createSecurityGate(repository) {
         const table = first === 'membro' ? 'membro' : first === 'cadastro' ? 'user' : null;
         const id = first === 'membro' ? request.body.id_membro : request.body.id_user;
         if (!table || !isId(id) || !await allowedChurch(request.body.nova_igreja_id, true)) return deny();
-        return record(table, id, true);
+        // Só quem é da própria igreja: a matriz envia para uma filial, mas não puxa pessoas de lá.
+        return record(table, id);
       }
       if (module === 'visitante') {
         // Acompanhamento: a lista usa a igreja da sessão; o contato precisa ser de visitante da própria igreja.
@@ -181,7 +183,8 @@ export function createSecurityGate(repository) {
           const expectedMatrix = church?.id_matriz ?? church?.id_igreja;
           return Number(parts[3]) === Number(expectedMatrix) ? next() : deny();
         }
-        if (first === 'matriz') return await allowedChurch(second, true) ? next() : deny();
+        // Eventos e avisos da igreja com os globais da matriz: sempre pela própria igreja.
+        if (first === 'matriz') return sameChurch(second);
         if (first === 'igreja' || first === 'departamentos' || first === 'search' || (module === 'pedido' && first === 'igreja')) return next();
         if (request.method === 'GET' && module === 'membro') return record('membro', first);
         if (request.method === 'GET') return sameChurch(first);

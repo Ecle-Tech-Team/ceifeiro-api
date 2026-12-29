@@ -111,24 +111,4 @@ async function selectDepartamentoOnly(id_departamento) {
     }
 }
 
-async function selectDepartamentosPorMatriz(id_matriz) {
-  const sql = `
-   SELECT * FROM departamentos 
-    WHERE id_igreja = ? 
-    OR id_igreja IN (
-      SELECT id_igreja FROM igreja WHERE id_matriz = ?
-    )
-  `;
-
-  const conn = await banco.connect();
-  try {
-    const [rows] = await conn.query(sql, [id_matriz, id_matriz]);
-    return rows;
-  } catch (error) {
-    throw error;
-  } finally {
-    await conn.end();
-  }
-}
-
-export default {createDepartamentos, updateDepartamento, selectDepartamento, getIgrejas, selectDepartamentoOnly, selectDepartamentosPorMatriz, setApp};
+export default {createDepartamentos, updateDepartamento, selectDepartamento, getIgrejas, selectDepartamentoOnly, setApp};
