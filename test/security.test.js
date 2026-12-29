@@ -209,6 +209,16 @@ test('LGPD: exportar dados do membro só pastor e só da própria igreja', async
   assert.deepEqual(await runRequest('GET', '/membro/101/dados/x', 1), { status: 403, writes: 0 });
 });
 
+test('LGPD: exportar todos os dados da igreja só pastor, só por POST e sem escolher a igreja', async () => {
+  assert.deepEqual(await runRequest('POST', '/exportacao'), { status: 401, writes: 0 });
+  assert.deepEqual(await runRequest('POST', '/exportacao', 1), { status: 200, writes: 1 });
+  assert.deepEqual(await runRequest('POST', '/exportacao', 5), { status: 200, writes: 1 });
+  assert.deepEqual(await runRequest('POST', '/exportacao', 3), { status: 403, writes: 0 });
+  assert.deepEqual(await runRequest('POST', '/exportacao', 4), { status: 403, writes: 0 });
+  assert.deepEqual(await runRequest('GET', '/exportacao', 1), { status: 403, writes: 0 });
+  assert.deepEqual(await runRequest('POST', '/exportacao/31', 5), { status: 403, writes: 0 });
+});
+
 test('LGPD: excluir visitante só da própria igreja', async () => {
   assert.deepEqual(await runRequest('DELETE', '/visitante/101', 3), { status: 200, writes: 1 });
   assert.deepEqual(await runRequest('DELETE', '/visitante/201', 1), { status: 403, writes: 0 });

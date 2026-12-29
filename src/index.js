@@ -64,6 +64,8 @@ const limits = {
     cep: createRateLimiter({ max: 30, windowMs: 60 * 60_000, store: incrementRateLimit }),
     report: createRateLimiter({ max: 5, windowMs: 60 * 60_000, store: incrementRateLimit }),
     convite: createRateLimiter({ max: 30, windowMs: 60 * 60_000, store: incrementRateLimit }),
+    // Pede a senha de novo: o limite também segura quem tenta adivinhá-la.
+    exportacao: createRateLimiter({ max: 10, windowMs: 60 * 60_000, store: incrementRateLimit }),
     assinatura: createRateLimiter({ max: 20, windowMs: 60 * 60_000, store: incrementRateLimit }),
 };
 api.use((request, response, next) => {

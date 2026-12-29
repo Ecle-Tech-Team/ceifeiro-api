@@ -23,6 +23,7 @@ import orcamento from './controllers/orcamentoController.js';
 import escalas from './controllers/escalasController.js';
 import visitas from './controllers/visitasController.js';
 import acesso from './controllers/acessoController.js';
+import exportacao from './controllers/exportacaoController.js';
 
 const route = express();
 
@@ -50,6 +51,7 @@ route.use('/orcamento', orcamento);
 route.use('/escala', escalas);
 route.use('/visita', visitas);
 route.use('/acesso', acesso);
+route.use('/exportacao', exportacao);
 
 //http://localhost:3333/(routes)
 
