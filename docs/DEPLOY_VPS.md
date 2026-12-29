@@ -1,9 +1,9 @@
 # Ceifeiro: site na Vercel, API e banco numa VPS
 
 ```
-Navegador ──▶ https://app.seudominio.com.br   (Vercel: site Next.js)
+Navegador ──▶ https://app.ceifeiro.com.br   (Vercel: site Next.js)
      │
-     └──────▶ https://api.seudominio.com.br   (VPS) ──▶ caddy :443 ──▶ api :3333 ──▶ db (MySQL)
+     └──────▶ https://api.ceifeiro.com.br   (VPS) ──▶ caddy :443 ──▶ api :3333 ──▶ db (MySQL)
                                                         backup 03:30 ──▶ deploy/vps/backups
                                                         offsite ──criptografado──▶ bucket R2/S3
 ```
@@ -11,7 +11,7 @@ Navegador ──▶ https://app.seudominio.com.br   (Vercel: site Next.js)
 Tudo da VPS sobe com um `docker compose` (`deploy/vps/compose.yaml`). O caddy emite e renova o
 certificado HTTPS sozinho. Banco e API não publicam portas: só o caddy (80 e 443) fica exposto.
 
-**Site e API precisam ficar no mesmo domínio** (`app.` e `api.` de `seudominio.com.br`). A sessão
+**Site e API precisam ficar no mesmo domínio** (`app.` e `api.` de `ceifeiro.com.br`). A sessão
 é um cookie `SameSite=Lax` da API; com o site em `*.vercel.app` o navegador não envia o cookie e o
 login volta para a tela de entrada.
 
@@ -28,7 +28,8 @@ login volta para a tela de entrada.
 ## 0. Antes de começar
 
 - Todo o código que vai ao ar commitado e enviado ao GitHub (`master` dos dois repositórios).
-- Um domínio próprio (ex.: registrado no registro.br). O DNS pode ficar na Cloudflare (grátis).
+- O domínio `ceifeiro.com.br` (registro.br). O DNS pode ficar no próprio registro.br ou na
+  Cloudflare (grátis).
 - Se a plataforma for cobrada das igrejas, o plano Hobby da Vercel não serve: ele é só para uso
   pessoal não comercial. Use o plano Pro.
 
@@ -61,7 +62,11 @@ publicadas pelo Docker ignoram o `ufw`. Aqui só o caddy publica portas, e elas 
 | Nome | Tipo | Valor |
 | --- | --- | --- |
 | `api` | A | IP da VPS (e AAAA com o IPv6, se houver) |
-| `app` | o que a Vercel mostrar | em Vercel › Project › Settings › Domains |
+| `app` | o que a Vercel mostrar | projeto `ceifeiro` › Settings › Domains |
+| `@` e `www` | o que a Vercel mostrar | projeto do site de apresentação › Settings › Domains |
+
+O site de apresentação (`ceifeiro.com.br`) não depende da VPS e pode ir ao ar antes: o passo a passo
+está no README do repositório dele.
 
 Na Cloudflare, deixe o registro `api` como **DNS only** (nuvem cinza): o caddy precisa receber a
 conexão direto para emitir o certificado.
@@ -95,7 +100,7 @@ Preencha o `deploy/vps/.env` (cada item está comentado):
 docker compose up -d --build
 docker compose ps
 docker compose logs caddy | grep -i certificate    # "certificate obtained successfully"
-curl -fsS https://api.seudominio.com.br/health     # {"status":"ok"}
+curl -fsS https://api.ceifeiro.com.br/health     # {"status":"ok"}
 ```
 
 O banco começa vazio, já com todas as migrations aplicadas.
@@ -104,11 +109,14 @@ O banco começa vazio, já com todas as migrations aplicadas.
 
 1. Vercel › Add New › Project › importe o repositório `ceifeiro`. Framework: Next.js
    (detectado sozinho). Production Branch: `master`.
-2. Settings › Environment Variables: `NEXT_PUBLIC_API_URL` = `https://api.seudominio.com.br`,
-   marcado em **Production**. O valor entra no build: mudou, faça um novo deploy.
-3. Settings › Domains: adicione `app.seudominio.com.br` e crie no DNS o registro que a Vercel
+2. Settings › Environment Variables: `NEXT_PUBLIC_API_URL` = `https://api.ceifeiro.com.br`,
+   marcado em **Production**. O valor entra no build: mudou, faça um novo deploy. Sem ele, o build de
+   produção falha de propósito.
+3. Settings › Domains: adicione `app.ceifeiro.com.br` e crie no DNS o registro que a Vercel
    indicar.
-4. Abra `https://app.seudominio.com.br`, clique em **Cadastre sua igreja** e crie a igreja e o pastor.
+4. No projeto do site de apresentação, defina `NEXT_PUBLIC_SISTEMA_URL` =
+   `https://app.ceifeiro.com.br` e publique de novo: "Entrar" e "Testar grátis" passam a abrir o sistema.
+5. Abra `https://app.ceifeiro.com.br`, clique em **Cadastre sua igreja** e crie a igreja e o pastor.
    Depois teste **Esqueci a senha** com um email real.
 
 Deploys de preview (`*.vercel.app`) abrem, mas o login não funciona neles por causa do cookie. Para
@@ -153,7 +161,7 @@ gunzip -c backups/restaurados/ceifeiro-AAAA-MM-DD-HHMM.sql.gz \
 
 ## 7. Monitoramento
 
-Cadastre `https://api.seudominio.com.br/health` e `https://app.seudominio.com.br` num serviço de
+Cadastre `https://api.ceifeiro.com.br/health` e `https://app.ceifeiro.com.br` num serviço de
 verificação de disponibilidade (vários têm plano gratuito) com aviso por email ou celular. O
 `/health` só responde 200 quando o banco responde.
 
