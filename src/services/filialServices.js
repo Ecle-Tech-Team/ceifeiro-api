@@ -46,14 +46,18 @@ export function createFilialService(database) {
     const conn = await database.connect();
     try {
       // A própria matriz vem junto (id_matriz nulo), para a tela mostrar o pastor dela também.
+      // Das pessoas da filial a matriz vê só quantas são e o nome do pastor.
       const [rows] = await conn.query(`SELECT i.id_igreja, i.nome, i.id_matriz,
+          (SELECT COUNT(*) FROM membro m WHERE m.id_igreja = i.id_igreja) AS total_membros,
+          (SELECT COUNT(*) FROM user u WHERE u.id_igreja = i.id_igreja) AS total_ceifeiros,
+          (SELECT COUNT(*) FROM departamentos d WHERE d.id_igreja = i.id_igreja) AS total_departamentos,
           (SELECT COUNT(*) FROM user u WHERE u.id_igreja = i.id_igreja AND u.cargo IN (?)) AS total_pastores,
           (SELECT u.nome FROM user u WHERE u.id_igreja = i.id_igreja AND u.cargo IN (?)
              ORDER BY u.cargo = 'Pastor Matriz' DESC, u.id_user LIMIT 1) AS pastor_nome,
           (SELECT MAX(c.expira_em) FROM convites c WHERE c.id_igreja = i.id_igreja AND c.usado_em IS NULL
              AND c.revogado_em IS NULL AND c.expira_em > UTC_TIMESTAMP()) AS convite_expira_em
         FROM igreja i WHERE i.id_matriz = ? OR i.id_igreja = ? ORDER BY i.id_matriz IS NOT NULL, i.nome`, [PASTOR_ROLES, PASTOR_ROLES, id_matriz, id_matriz]);
-      return rows.map(row => ({ ...row, total_pastores: Number(row.total_pastores) }));
+      return rows;
     } finally { await conn.end(); }
   }
 

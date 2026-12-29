@@ -181,33 +181,6 @@ routes.get('/igreja/:id_igreja', async (request, response) => {
     }
 });
 
-routes.get('/matriz/:id_igreja', async (request, response) => {
-    try {
-    const { id_igreja } = request.params;
-
-    const igreja = await securityRepository.getChurch(id_igreja);
-
-    if (!igreja) {
-      return response.status(404).json({ error: "Igreja não encontrada" });
-    }
-
-    let membros = [];
-
-    // Se a igreja for uma matriz
-    if (igreja.id_igreja === igreja.id_matriz) {
-      membros = await db.selectMembrosPorMatriz(igreja.id_igreja);
-    } else {
-      membros = await db.selectMembro(igreja.id_igreja);
-    }
-
-    response.status(200).json(membros);
-  } catch (error) {
-    console.error("Erro ao buscar membros:", error);
-    response.status(500).json({ error: "Erro ao buscar membros" });
-  }
-
-});
-
 routes.delete('/:id_membro', async (request, response) => {
     try {
         const { id_membro } = request.params;

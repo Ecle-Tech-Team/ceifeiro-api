@@ -14,7 +14,7 @@ const users = {
   5: { id_user: 5, id_igreja: 30, cargo: 'Pastor Matriz' },
 };
 const owners = {
-  financas: { 101: 10, 201: 20 }, membro: { 101: 10, 201: 20, 301: 31 },
+  financas: { 101: 10, 201: 20 }, membro: { 101: 10, 201: 20, 301: 31, 302: 30 },
   departamentos: { 101: 10, 201: 20 }, estoque: { 101: 10, 201: 20 },
   pedidos: { 101: 10, 201: 20, 301: 31 }, eventos: { 101: 10, 201: 20 }, avisos: { 101: 10, 201: 20 },
   visitante: { 101: 10, 201: 20 },
@@ -108,11 +108,25 @@ test('publicação global exige pastor matriz autenticado', async () => {
   assert.deepEqual(await runRequest('POST', '/avisos', 4, { is_global: true }), { status: 403, writes: 0 });
 });
 
-test('movimentação exige pastor matriz, origem visível e destino da mesma hierarquia', async () => {
-  assert.deepEqual(await runRequest('PUT', '/mover/membro', 5, { id_membro: 301, nova_igreja_id: 30 }), { status: 200, writes: 1 });
+test('movimentação exige pastor matriz, pessoa da própria igreja e destino da mesma hierarquia', async () => {
+  assert.deepEqual(await runRequest('PUT', '/mover/membro', 5, { id_membro: 302, nova_igreja_id: 31 }), { status: 200, writes: 1 });
+  // Pessoa da filial: a matriz não puxa para si nem leva para outro lugar.
+  assert.deepEqual(await runRequest('PUT', '/mover/membro', 5, { id_membro: 301, nova_igreja_id: 30 }), { status: 403, writes: 0 });
   assert.deepEqual(await runRequest('PUT', '/mover/membro', 4, { id_membro: 101, nova_igreja_id: 30 }), { status: 403, writes: 0 });
   assert.deepEqual(await runRequest('PUT', '/mover/membro', 5, { id_membro: 201, nova_igreja_id: 30 }), { status: 403, writes: 0 });
   assert.deepEqual(await runRequest('PUT', '/mover/membro', 5, { id_membro: 101, nova_igreja_id: 20 }), { status: 403, writes: 0 });
+});
+
+test('matriz não alcança as pessoas nem o conteúdo das filiais, só o cadastro da igreja', async () => {
+  for (const user of [4, 5]) {
+    for (const path of ['/membro/matriz/31', '/cadastro/matriz/31', '/departamento/matriz/31', '/evento/matriz/31', '/avisos/matriz/31',
+      '/membro/igreja/31', '/cadastro/ceifeiros/31', '/departamento/31', '/membro/301', '/membro/301/carteirinha', '/membro/count/31', '/visitante/31', '/estoque/31']) {
+      assert.deepEqual(await runRequest('GET', path, user), { status: 403, writes: 0 }, `${user} ${path}`);
+    }
+    assert.deepEqual(await runRequest('GET', '/igreja/31', user), { status: 200, writes: 1 });
+    assert.deepEqual(await runRequest('GET', '/igreja/filiais', user), { status: 200, writes: 1 });
+    assert.deepEqual(await runRequest('GET', '/evento/matriz/30', user), { status: 200, writes: 1 });
+  }
 });
 
 test('estoque, pedidos, eventos, avisos e visitantes isolam igrejas A e B', async () => {

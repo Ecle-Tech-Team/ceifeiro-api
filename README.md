@@ -21,7 +21,7 @@ Este repositório guarda a **API, o banco e a publicação**. O site fica em [`c
 ## O que faz
 
 - Guarda e entrega os dados de membros, visitantes, eventos, avisos, escalas, estoque, pedidos e financeiro.
-- **Separa as igrejas:** cada uma só acessa os próprios dados. A matriz também consulta as filiais.
+- **Separa as igrejas:** cada uma só acessa os próprios dados. Das filiais, a matriz vê o cadastro da igreja, o nome do pastor e os totais.
 - Cuida das contas: login, convites, recuperação de senha e o acesso do membro ao app.
 - Controla a assinatura dos planos, com cobrança pelo Asaas.
 - Registra atividades com dados pessoais e apaga o que passou do prazo, conforme a LGPD.
@@ -48,7 +48,7 @@ O app do membro usa rotas e sessão próprias (`/app`), que não abrem nada do p
 | Cargo | Alcance |
 | --- | --- |
 | Pastor Matriz | A própria igreja, filiais, convites e assinatura |
-| Ceifeiro Matriz | A própria igreja e consulta às filiais, sem financeiro |
+| Ceifeiro Matriz | A própria igreja e os totais das filiais, sem financeiro |
 | Pastor | A própria igreja, inclusive o financeiro |
 | Ceifeiro | A própria igreja, sem financeiro |
 
