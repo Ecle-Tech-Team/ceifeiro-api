@@ -173,8 +173,8 @@ export function createSecurityGate(repository) {
         if (module === 'membro' && first === 'membro' && second === 'igreja') return next();
         // Aniversariantes: a rota usa a igreja do próprio usuário.
         if (module === 'membro' && request.method === 'GET' && first === 'aniversariantes' && parts.length === 3) return next();
-        // Exportar os dados do membro: só pastor (inclui contribuições) e só membro da própria igreja.
-        if (module === 'membro' && request.method === 'GET' && second === 'dados') return parts.length === 3 && pastor(user) ? record('membro', first) : deny();
+        // Exportar os dados do membro (inclui contribuições) e gerar a credencial de obreiro: só pastor e só membro da própria igreja.
+        if (module === 'membro' && request.method === 'GET' && (second === 'dados' || second === 'credencial')) return parts.length === 3 && pastor(user) ? record('membro', first) : deny();
         if (first === 'igreja' && second && module === 'membro') return sameChurch(second);
         if (first === 'count') return sameChurch(parts.at(-1));
         if (first === 'semana') {

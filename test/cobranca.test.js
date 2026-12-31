@@ -82,10 +82,10 @@ test('troca de plano só vale quando a fatura com o novo valor é paga', () => {
 
 // Banco falso: uma assinatura e a tabela de eventos.
 const PLANOS = {
-  semente: { codigo: 'semente', nome: 'Semente', preco_mensal: '29.90', max_filiais: 0, max_membros: 150 },
-  essencial: { codigo: 'essencial', nome: 'Essencial', preco_mensal: '49.90', max_filiais: 3, max_membros: 300 },
-  crescer: { codigo: 'crescer', nome: 'Crescer', preco_mensal: '99.90', max_filiais: 10, max_membros: null },
-  rede: { codigo: 'rede', nome: 'Rede', preco_mensal: '199.90', max_filiais: null, max_membros: null },
+  semente: { codigo: 'semente', nome: 'Semeadura', preco_mensal: '29.90', max_filiais: 0, max_membros: 150 },
+  essencial: { codigo: 'essencial', nome: 'Lavoura', preco_mensal: '49.90', max_filiais: 3, max_membros: 300 },
+  crescer: { codigo: 'crescer', nome: 'Colheita', preco_mensal: '99.90', max_filiais: 10, max_membros: null },
+  rede: { codigo: 'rede', nome: 'Seara', preco_mensal: '199.90', max_filiais: null, max_membros: null },
 };
 function bancoFalso(assinatura) {
   const eventos = new Set();
@@ -197,7 +197,7 @@ test('checkout: plano menor que o tamanho da igreja é recusado antes de falar c
   const asaas = { configurado: true, atualizarAssinatura: async () => { chamou = true; }, cobrancasDaAssinatura: async () => ({ data: [] }) };
   const servico = createCobrancaService({ database: fake.database, asaas, agora: () => agora });
   const user = { id_igreja: 1, email: 'p@x.invalid' };
-  await assert.rejects(servico.checkout(user, 'semente'), e => e.status === 409 && /Semente é para uma igreja só, e a sua tem 4 filiais/.test(e.message));
+  await assert.rejects(servico.checkout(user, 'semente'), e => e.status === 409 && /Semeadura é para uma igreja só, e a sua tem 4 filiais/.test(e.message));
   await assert.rejects(servico.checkout(user, 'essencial'), /permite até 3 filiais/);
   assert.equal(chamou, false);
   assert.equal(fake.assinatura.plano_pendente, null);

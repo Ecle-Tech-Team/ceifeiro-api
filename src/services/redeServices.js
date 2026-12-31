@@ -1,5 +1,6 @@
 import banco from '../repository/connection.js';
 import { PASTOR_ROLES } from '../helpers/pastorGuard.js';
+import { noRol } from '../helpers/fichaMembro.js';
 import { limitesDaMatriz } from './limitesServices.js';
 
 // Relatório da rede: os totais da matriz e de cada filial no período, para o Pastor Matriz.
@@ -55,10 +56,10 @@ const IGREJAS = `SELECT i.id_igreja, i.nome, i.setor, i.bairro, i.cidade,
 
 // Como a igreja está hoje, sem depender do período.
 const HOJE = [
-  `SELECT id_igreja, COUNT(*) AS membros, SUM(novo_convertido = 'Sim') AS novos_convertidos, SUM(id_departamento IS NULL) AS sem_departamento,
+  `SELECT id_igreja, COUNT(*) AS membros, SUM(vinculo = 'congregado') AS congregados, SUM(novo_convertido = 'Sim') AS novos_convertidos, SUM(id_departamento IS NULL) AS sem_departamento,
       SUM(idade < 12) AS criancas, SUM(idade BETWEEN 12 AND 17) AS adolescentes, SUM(idade BETWEEN 18 AND 29) AS jovens,
       SUM(idade BETWEEN 30 AND 59) AS adultos, SUM(idade >= 60) AS idosos
-    FROM (SELECT id_igreja, novo_convertido, id_departamento, TIMESTAMPDIFF(YEAR, birth, :hoje) AS idade FROM membro WHERE ${DA_REDE}) m GROUP BY id_igreja`,
+    FROM (SELECT id_igreja, vinculo, novo_convertido, id_departamento, TIMESTAMPDIFF(YEAR, birth, :hoje) AS idade FROM membro WHERE ${DA_REDE} AND ${noRol()}) m GROUP BY id_igreja`,
   `SELECT m.id_igreja, COUNT(*) AS no_app FROM membro_acesso a JOIN membro m ON m.id_membro = a.id_membro WHERE m.${DA_REDE} GROUP BY m.id_igreja`,
   `SELECT id_igreja, COUNT(*) AS departamentos FROM departamentos WHERE ${DA_REDE} GROUP BY id_igreja`,
   `SELECT id_igreja, COUNT(*) AS pedidos_parados FROM pedidos
@@ -89,7 +90,7 @@ const DO_PERIODO = [
 const centavos = v => BigInt(String(v).replace('.', ''));
 const reais = c => `${c / 100n}.${String(c % 100n).padStart(2, '0')}`;
 
-const NUMEROS = ['membros', 'novos_convertidos', 'sem_departamento', 'no_app', 'cadastros', 'cadastros_antes', 'visitantes', 'visitantes_antes', 'contatados', 'voltaram',
+const NUMEROS = ['membros', 'congregados', 'novos_convertidos', 'sem_departamento', 'no_app', 'cadastros', 'cadastros_antes', 'visitantes', 'visitantes_antes', 'contatados', 'voltaram',
   'viraram_membros', 'sem_contato', 'departamentos', 'eventos', 'visitas_feitas', 'visitas_recebidas', 'pedidos', 'pedidos_entregues', 'pedidos_recusados', 'pedidos_parados',
   'cartas', 'cartas_mudanca'];
 const FAIXAS = ['criancas', 'adolescentes', 'jovens', 'adultos', 'idosos'];
@@ -104,9 +105,9 @@ export function createRede(database = banco) {
       // Uma foto só do banco: os totais de todas as igrejas são do mesmo instante.
       await conn.query('START TRANSACTION WITH CONSISTENT SNAPSHOT, READ ONLY');
       try {
-        // Vale em todo plano com filiais. O Semente é para uma igreja só; teste sem plano escolhido e cortesia não têm limite.
+        // Vale em todo plano com filiais. O Semeadura é para uma igreja só; teste sem plano escolhido e cortesia não têm limite.
         const limites = await limitesDaMatriz(conn, id_matriz);
-        if (limites?.max_filiais === 0) throw new RelatorioError(`O plano ${limites.plano_filiais} é para uma igreja só. O relatório da rede vem nos planos com filiais, a partir do Essencial.`, 403, 'PLANO_RECURSO');
+        if (limites?.max_filiais === 0) throw new RelatorioError(`O plano ${limites.plano_filiais} é para uma igreja só. O relatório da rede vem nos planos com filiais, a partir do plano Lavoura.`, 403, 'PLANO_RECURSO');
         const igrejas = await ler(IGREJAS, { matriz: id_matriz, pastores: PASTOR_ROLES });
         if (!igrejas.length) return null;
         const ids = igrejas.map(i => i.id_igreja);

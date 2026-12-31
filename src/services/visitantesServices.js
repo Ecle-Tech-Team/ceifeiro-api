@@ -1,4 +1,5 @@
 import banco from '../repository/connection.js';
+import { noRol } from '../helpers/fichaMembro.js';
 
 async function createVisitante(nome, cristao, data_visita, congregacao, ministerio, convidado_por, id_igreja, consentimento = null, celular = null) {
   const sql = "INSERT INTO visitante(nome, cristao, data_visita, congregacao, ministerio, id_membro, id_igreja, consentimento_em, consentimento_forma, celular) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
@@ -29,7 +30,8 @@ async function getIgrejas() {
 }
 
 async function selectMembros(id_igreja) {
-  const sql = "SELECT * FROM membro WHERE id_igreja = ?"
+  // Para o campo "Convidado por", que os ceifeiros também usam: só o nome.
+  const sql = `SELECT id_membro, nome, id_igreja FROM membro WHERE id_igreja = ? AND ${noRol()}`
 
   const conn = await banco.connect();
   try {

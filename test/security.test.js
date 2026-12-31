@@ -347,3 +347,12 @@ test('relatório da rede: só o Pastor Matriz, e só leitura', async () => {
     assert.deepEqual(await runRequest(metodo, rota, 5), { status: 403, writes: 0 }, `${metodo} ${rota}`);
   }
 });
+
+test('credencial de obreiro: só pastor, só membro da própria igreja', async () => {
+  assert.deepEqual(await runRequest('GET', '/membro/101/credencial', 1), { status: 200, writes: 1 });
+  assert.deepEqual(await runRequest('GET', '/membro/101/credencial', 3), { status: 403, writes: 0 });
+  assert.deepEqual(await runRequest('GET', '/membro/201/credencial', 1), { status: 403, writes: 0 });
+  assert.deepEqual(await runRequest('GET', '/membro/301/credencial', 5), { status: 403, writes: 0 }); // matriz e membro da filial
+  assert.deepEqual(await runRequest('GET', '/membro/101/credencial/x', 1), { status: 403, writes: 0 });
+  assert.deepEqual(await runRequest('GET', '/membro/101/credencial'), { status: 401, writes: 0 });
+});

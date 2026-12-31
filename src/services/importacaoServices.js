@@ -5,6 +5,7 @@
 // importar: confere de novo (os dados podem ter mudado) e grava as linhas prontas.
 import banco from '../repository/connection.js';
 import { normalizePhone } from '../helpers/phone.js';
+import { CARGOS, chave, codigoDe, FichaError, lerFicha, proximoNumero } from '../helpers/fichaMembro.js';
 import { limitesDaMatriz, matrizDe, usoDaRede } from './limitesServices.js';
 
 export const MAX_LINHAS = 2000;
@@ -13,8 +14,7 @@ export class ImportacaoError extends Error {
   constructor(message, status = 400) { super(message); this.status = status; }
 }
 
-// Comparação de nomes sem acento, caixa ou espaços repetidos.
-export const chave = texto => String(texto ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+export { chave };
 const texto = valor => String(valor ?? '').trim();
 const pad = n => String(n).padStart(2, '0');
 
@@ -38,6 +38,22 @@ export function lerData(valor, hoje = new Date()) {
   return { data: iso };
 }
 
+// Vínculo e cargo por extenso, como a secretaria escreve. Em branco: membro, sem cargo.
+export function lerVinculo(valor) {
+  const v = chave(valor);
+  if (!v || ['membro', 'membra', 'batizado', 'batizada'].includes(v)) return { valor: 'membro' };
+  if (['congregado', 'congregada', 'nao batizado', 'nao batizada'].includes(v)) return { valor: 'congregado' };
+  return { erro: 'Vínculo deve ser Membro ou Congregado' };
+}
+
+const CARGO_POR_NOME = new Map(Object.entries(CARGOS).flatMap(([k, nome]) => [[k, k], [chave(nome), k]]));
+export function lerCargo(valor) {
+  const v = chave(valor).replace(/^pr\.?$/, 'pastor').replace(/^auxiliar de trabalho$/, 'auxiliar');
+  if (!v || ['-', 'nenhum', 'sem cargo'].includes(v)) return { valor: null };
+  const cargo = CARGO_POR_NOME.get(v);
+  return cargo ? { valor: cargo } : { erro: `Cargo "${texto(valor)}" não existe` };
+}
+
 export function lerNovoConvertido(valor) {
   const v = chave(valor);
   if (!v || ['nao', 'n', 'false', '0', '-'].includes(v)) return { valor: 'Não' };
@@ -54,7 +70,7 @@ export function conferirLinhas(linhas, contexto, hoje = new Date()) {
   const codigos = new Set(contexto.codigos);
   let proximo = contexto.proximoCodigo;
   let prontas = 0;
-  const novoCodigo = () => { let c; do { c = `M-${String(proximo++).padStart(4, '0')}`; } while (codigos.has(c)); codigos.add(c); return c; };
+  const novoCodigo = () => { let c; do { c = codigoDe(proximo++); } while (codigos.has(c)); codigos.add(c); return c; };
 
   return linhas.map((bruta, i) => {
     const linha = Number.isInteger(Number(bruta?.linha)) ? Number(bruta.linha) : i + 2;
@@ -71,6 +87,19 @@ export function conferirLinhas(linhas, contexto, hoje = new Date()) {
     try { numero = normalizePhone(celular); } catch { return falha('Celular incompleto'); }
     const novo = lerNovoConvertido(bruta?.novo_convertido);
     if (novo.erro) return falha(novo.erro);
+    const vinculo = lerVinculo(bruta?.vinculo);
+    if (vinculo.erro) return falha(vinculo.erro);
+    const cargo = lerCargo(bruta?.cargo);
+    if (cargo.erro) return falha(cargo.erro);
+    const datas = {};
+    for (const [campo, rotulo] of [['batismo', 'Batismo'], ['consagrado_em', 'Consagração']]) {
+      const d = texto(bruta?.[campo]) ? lerData(bruta[campo], hoje) : { data: null };
+      if (d.erro) return falha(d.erro.replace('Nascimento', rotulo));
+      datas[campo] = d.data;
+    }
+    let ficha;
+    try { ficha = lerFicha({ vinculo: vinculo.valor, cargo: cargo.valor, ...datas }, nascimento.data); }
+    catch (e) { if (e instanceof FichaError) return falha(e.message.replace(/\.$/, '')); throw e; }
     let id_departamento = null;
     const dep = texto(bruta?.departamento);
     if (dep) {
@@ -90,7 +119,7 @@ export function conferirLinhas(linhas, contexto, hoje = new Date()) {
     vistos.set(quem, linha);
     if (cod) codigos.add(cod); else cod = novoCodigo();
     prontas++;
-    return { ...resultado, ok: true, dados: { cod_membro: cod, nome, numero, birth: nascimento.data, novo_convertido: novo.valor, id_departamento } };
+    return { ...resultado, ok: true, dados: { cod_membro: cod, nome, numero, birth: nascimento.data, novo_convertido: novo.valor, id_departamento, vinculo: ficha.vinculo, batismo: ficha.batismo, cargo: ficha.cargo, consagrado_em: ficha.consagrado_em } };
   });
 }
 
@@ -114,12 +143,11 @@ export function createImportacaoService(database = banco) {
     const uso = id_matriz && limites?.max_membros != null ? await usoDaRede(conn, id_matriz) : null;
     const [departamentos] = await conn.query('SELECT id_departamento, nome FROM departamentos WHERE id_igreja = ?', [id_igreja]);
     const [membros] = await conn.query("SELECT nome, DATE_FORMAT(birth, '%Y-%m-%d') AS birth, cod_membro FROM membro WHERE id_igreja = ?", [id_igreja]);
-    const numeros = membros.map(m => /^M-(\d+)$/.exec(m.cod_membro ?? '')).filter(Boolean).map(r => Number(r[1]));
     return {
       departamentos,
       existentes: new Set(membros.map(m => `${chave(m.nome)}|${m.birth}`)),
       codigos: new Set(membros.map(m => m.cod_membro)),
-      proximoCodigo: (numeros.length ? Math.max(...numeros) : 0) + 1,
+      proximoCodigo: proximoNumero(membros.map(m => m.cod_membro)),
       cabem: uso ? Math.max(0, limites.max_membros - uso.membros) : null,
     };
   }
@@ -142,8 +170,8 @@ export function createImportacaoService(database = banco) {
       const conferidas = conferirLinhas(linhas, await contexto(conn, user.id_igreja, true));
       const prontas = conferidas.filter(l => l.ok);
       if (prontas.length) {
-        await conn.query('INSERT INTO membro (cod_membro, nome, numero, birth, novo_convertido, id_departamento, id_igreja, consentimento_em, consentimento_forma) VALUES ?',
-          [prontas.map(({ dados: d }) => [d.cod_membro, d.nome, d.numero, d.birth, d.novo_convertido, d.id_departamento, user.id_igreja, consentimento_em, 'importacao'])]);
+        await conn.query('INSERT INTO membro (cod_membro, nome, numero, birth, novo_convertido, id_departamento, id_igreja, vinculo, batismo, cargo, consagrado_em, consentimento_em, consentimento_forma) VALUES ?',
+          [prontas.map(({ dados: d }) => [d.cod_membro, d.nome, d.numero, d.birth, d.novo_convertido, d.id_departamento, user.id_igreja, d.vinculo, d.batismo, d.cargo, d.consagrado_em, consentimento_em, 'importacao'])]);
       }
       await conn.commit();
       const r = resumo(conferidas);

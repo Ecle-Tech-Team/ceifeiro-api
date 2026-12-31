@@ -49,9 +49,24 @@ test('conferência: cada problema com o motivo, prontas com código gerado', () 
   assert.equal(motivo(7), 'Departamento "Diáconos" não existe');
   assert.equal(motivo(8), 'Código M-0002 já usado');
   const priscila = r.find(x => x.linha === 2);
-  assert.deepEqual(priscila.dados, { cod_membro: 'M-0003', nome: 'Priscila Moura', numero: '11991023344', birth: '1992-05-10', novo_convertido: 'Sim', id_departamento: 1 });
+  assert.deepEqual(priscila.dados, { cod_membro: 'M-0003', nome: 'Priscila Moura', numero: '11991023344', birth: '1992-05-10', novo_convertido: 'Sim', id_departamento: 1, vinculo: 'membro', batismo: null, cargo: null, consagrado_em: null });
   assert.equal(r.find(x => x.linha === 9).dados.cod_membro, 'M-0004');
   assert.equal(r.find(x => x.linha === 9).dados.id_departamento, 2);
+});
+
+test('conferência: vínculo, batismo, cargo e consagração', () => {
+  const [ok, congregado, cargo, batismo, vazio] = conferirLinhas([
+    { linha: 2, nome: 'Paulo', nascimento: '01/01/1970', vinculo: 'Membro', batismo: '10/02/1990', cargo: 'Presbítero', consagrado_em: '2005-03-04' },
+    { linha: 3, nome: 'Rute', nascimento: '01/01/1971', vinculo: 'Congregada', cargo: 'Diaconisa' },
+    { linha: 4, nome: 'Silas', nascimento: '01/01/1972', cargo: 'Bispo' },
+    { linha: 5, nome: 'Tito', nascimento: '01/01/1973', batismo: '31/02/1990' },
+    { linha: 6, nome: 'Lia', nascimento: '01/01/1974', vinculo: 'congregado' },
+  ], contexto(), hoje);
+  assert.deepEqual([ok.dados.vinculo, ok.dados.batismo, ok.dados.cargo, ok.dados.consagrado_em], ['membro', '1990-02-10', 'presbitero', '2005-03-04']);
+  assert.match(congregado.motivo, /^Congregado ainda não é batizado/);
+  assert.equal(cargo.motivo, 'Cargo "Bispo" não existe');
+  assert.equal(batismo.motivo, 'Batismo inválido (use DD/MM/AAAA)');
+  assert.deepEqual([vazio.dados.vinculo, vazio.dados.batismo, vazio.dados.cargo], ['congregado', null, null]);
 });
 
 test('conferência: além do limite do plano, as linhas ficam de fora', () => {
@@ -68,7 +83,7 @@ function banco() {
     beginTransaction: async () => {}, commit: async () => {}, rollback: async () => {}, end: async () => {},
     query: async (sql, values) => {
       if (sql.includes('COALESCE(id_matriz, id_igreja)')) return [[{ id_matriz: 1 }]];
-      if (sql.includes('FROM assinaturas a')) return [[{ status: 'ativa', plano: 'semente', plano_nome: 'Semente', p_max_filiais: 0, p_max_membros: 3 }]];
+      if (sql.includes('FROM assinaturas a')) return [[{ status: 'ativa', plano: 'semente', plano_nome: 'Semeadura', p_max_filiais: 0, p_max_membros: 3 }]];
       if (sql.includes('AS filiais')) return [[{ filiais: 0 }]];
       if (sql.includes('AS membros')) return [[{ membros: 2 }]];
       if (sql.startsWith('SELECT id_departamento')) return [[]];
@@ -94,7 +109,7 @@ test('importar: grava só as prontas, dentro do limite, numa inserção só', as
   assert.equal(fake.inserts[0][0][0], 'M-0008');
   assert.equal(fake.inserts[0][0][6], 5);
   // consentimento declarado na importação fica em cada membro
-  assert.deepEqual(fake.inserts[0][0].slice(7), ['2026-12-10', 'importacao']);
+  assert.deepEqual(fake.inserts[0][0].slice(7), ['membro', null, null, null, '2026-12-10', 'importacao']);
   await assert.rejects(servico.importar({ id_igreja: 5 }, []), /não tem linhas/);
   await assert.rejects(servico.importar({ id_igreja: 5 }, [{ linha: 2, nome: 'X', nascimento: '01/01/2000' }]), /consentimento/);
   await assert.rejects(servico.conferir({ id_igreja: 5 }, Array(2001).fill({})), /até 2\.000 linhas/);

@@ -1,4 +1,5 @@
 import banco from '../repository/connection.js';
+import { noRol } from '../helpers/fichaMembro.js';
 import hinosPadrao from './hinosAdoracao.js';
 import { hojeBrasilia } from '../helpers/consentimento.js';
 import { sincronizarMembro } from './visitasServices.js';
@@ -212,7 +213,7 @@ export function createGrupoApp(database = banco, { hinos = hinosPadrao, hoje = h
       const like = `%${termo.replace(/[%_\\]/g, (ch) => `\\${ch}`)}%`;
       return comConexao(async (conn) => (await conn.query(
         `SELECT m.id_membro, m.nome, d.nome AS dep_nome FROM membro m LEFT JOIN departamentos d ON d.id_departamento = m.id_departamento
-         WHERE m.id_igreja = ? AND m.nome LIKE ? AND (m.id_departamento IS NULL OR m.id_departamento <> ?) ORDER BY m.nome LIMIT 15`,
+         WHERE m.id_igreja = ? AND ${noRol('m')} AND m.nome LIKE ? AND (m.id_departamento IS NULL OR m.id_departamento <> ?) ORDER BY m.nome LIMIT 15`,
         [m.id_igreja, like, m.id_departamento]))[0]);
     },
 
@@ -220,7 +221,7 @@ export function createGrupoApp(database = banco, { hinos = hinosPadrao, hoje = h
     async adicionarComponente(m, id_membro) {
       exigirGrupo(m, true);
       return transacao(async (conn) => {
-        const [[alvo]] = await conn.query('SELECT id_membro, nome, id_departamento FROM membro WHERE id_membro = ? AND id_igreja = ? FOR UPDATE', [id_membro, m.id_igreja]);
+        const [[alvo]] = await conn.query(`SELECT id_membro, nome, id_departamento FROM membro WHERE id_membro = ? AND id_igreja = ? AND ${noRol()} FOR UPDATE`, [id_membro, m.id_igreja]);
         if (!alvo) throw new AppError('Membro não encontrado.', 404);
         if (Number(alvo.id_departamento) === Number(m.id_departamento)) throw new AppError('Essa pessoa já está no grupo.', 409);
         const [[reg]] = await conn.query('SELECT 1 AS ok FROM departamento_regente WHERE id_membro = ?', [id_membro]);

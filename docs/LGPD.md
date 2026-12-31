@@ -23,7 +23,7 @@ bases legais, valide os pontos marcados com **⚖** com um advogado especializad
 | Onde | Dados | Observação |
 |---|---|---|
 | `user` | nome, e-mail, nascimento, cargo, senha (hash) | conta de quem usa o sistema |
-| `membro` | nome, celular, nascimento, novo convertido, departamento | **sensível**: revela convicção religiosa (art. 5º, II) |
+| `membro` | nome, celular, nascimento, novo convertido, departamento, vínculo (membro ou congregado), batismo, cargo ministerial, consagração e situação no rol | **sensível**: revela convicção religiosa (art. 5º, II) |
 | `visitante` | nome, celular, se é cristão, igreja e ministério de origem, data da visita, quem convidou, etapa do acompanhamento | **sensível** (`cristao`, `congregacao`) |
 | `visitante_contato` | tipo do contato, anotação livre, data e quem registrou | anotação pode conter dado pessoal; apagada junto com o visitante |
 | `financas` | valor, data, categoria, contribuinte | dízimo e oferta ligados a um membro: dado financeiro ligado a dado religioso |
@@ -112,7 +112,7 @@ Migration `016_lgpd.sql`.
    `0` desliga. Os termos avisam que o que foi apagado some dos backups em até 60 dias.
 7. **Registro de atividades (art. 37).** Tabela `auditoria`, sem dado pessoal no texto (o alvo vai
    pelo id). Registra: exportar dados da igreja e de membro, excluir membro e visitante, importar membros,
-   gerar recibo, enviar informe, baixar informes em PDF e exportar os relatórios (estes últimos são
+   gerar recibo, gerar credencial de obreiro, enviar informe, baixar informes em PDF e exportar os relatórios (estes últimos são
    feitos no navegador, que avisa via `POST /auditoria`, aceito só para essas ações).
    Pastores veem em Configurações › Registro de atividades.
 8. **Plano de incidente (art. 48).** `docs/INCIDENTES.md`.
@@ -161,8 +161,9 @@ Migration `016_lgpd.sql`.
 - **Quem vê o quê (art. 6º, III).** Ceifeiros (não pastores) seguem vendo celular e nascimento de
   todos os membros e visitantes. Mantido como está: aniversariantes e visitantes dependem disso.
   Restringir é decisão de produto.
-- **Membro desligado.** Não há status de "saiu da igreja"; hoje a igreja exclui. Definir prazo se
-  esse status for criado.
+- **Quem saiu do rol.** Transferido, desligado e falecido (migration `026`) ficam guardados: saem das
+  listas, dos totais, do departamento e do app, mas o cadastro continua até a igreja excluir. Falta
+  decidir por quanto tempo guardar.
 - **Membro movido para outra igreja** (Movimentação). O envio do informe pela igreja antiga é
   recusado, porque o gate confere a igreja atual. Decidir se a igreja antiga ainda pode enviar.
 - **Usuários antigos.** Igrejas cadastradas antes da 016 ficam com `termos_versao` vazio. Pedir o

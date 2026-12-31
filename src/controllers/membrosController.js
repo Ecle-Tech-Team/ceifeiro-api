@@ -1,5 +1,5 @@
 import express from 'express';
-import db, { MembroCelularError } from '../services/membrosServices.js';
+import db, { CredencialError, DuplicadoError, MembroCelularError } from '../services/membrosServices.js';
 import verifyJWT from '../middlewares/jwt.js';
 import securityRepository from '../repository/securityRepository.js';
 import { normalizePhone, PhoneValidationError } from '../helpers/phone.js';
@@ -7,6 +7,7 @@ import { LimiteError } from '../services/limitesServices.js';
 import importacao, { ImportacaoError } from '../services/importacaoServices.js';
 import auditoria from '../services/auditoriaServices.js';
 import { AcompanhamentoError } from '../services/acompanhamentoServices.js';
+import { FichaError, lerFicha } from '../helpers/fichaMembro.js';
 import { ConsentimentoError, hojeBrasilia, lerConsentimento, lerResponsavel } from '../helpers/consentimento.js';
 
 const routes = express.Router();
@@ -24,14 +25,17 @@ routes.post('/', async (request, response) => {
         // Vindo do acompanhamento de visitantes: o visitante vira membro na mesma transação.
         const { id_visitante } = request.body;
         if (id_visitante != null && !/^[1-9]\d*$/.test(String(id_visitante))) return response.status(400).json({ message: 'Visitante inválido.' });
-        const vinculo = id_visitante ? { id_visitante: Number(id_visitante), id_user: request.user.id_user, autor: request.user.nome ?? null, hoje: hojeBrasilia() } : null;
+        const visitante = id_visitante ? { id_visitante: Number(id_visitante), id_user: request.user.id_user, autor: request.user.nome ?? null, hoje: hojeBrasilia() } : null;
 
-        const id_membro = await db.createMembro(cod_membro, nome, normalizePhone(numero), birth, novo_convertido, id_departamento, id_igreja, consentimento, responsavel ?? null, vinculo);
+        const criado = await db.createMembro({ cod_membro, nome, numero: normalizePhone(numero), birth, novo_convertido, id_departamento, id_igreja, consentimento,
+            responsavel: responsavel ?? null, ficha: lerFicha(request.body, birth), visitante, confirmar_duplicado: request.body.confirmar_duplicado === true });
         
-        response.status(201).json({ message: "Membro cadastrado com sucesso", id_membro });
+        response.status(201).json({ message: "Membro cadastrado com sucesso", ...criado });
               
     } catch (error) {
-        if (error instanceof PhoneValidationError || error instanceof ConsentimentoError || error instanceof AcompanhamentoError) return response.status(400).json({ message: error.message });
+        // A pessoa pode ser outra com o mesmo nome e nascimento: a tela mostra quem é e pede para confirmar.
+        if (error instanceof DuplicadoError) return response.status(409).json({ code: 'MEMBRO_DUPLICADO', message: error.message, duplicado: error.membro });
+        if (error instanceof PhoneValidationError || error instanceof ConsentimentoError || error instanceof FichaError || error instanceof AcompanhamentoError) return response.status(400).json({ message: error.message });
         if (error instanceof LimiteError) return response.status(error.status).json({ code: error.code, message: error.message });
         response.status(500).json({ error: 'Erro interno.' });
     }
@@ -57,11 +61,12 @@ routes.put('/:id_membro/:id_igreja', async (request, response) => {
         const consentimento = lerConsentimento(request.body);
         const responsavel = lerResponsavel(request.body, birth, consentimento);
 
-        await db.updateMembro(id_membro, cod_membro, nome, normalizePhone(numero), birth, novo_convertido, id_departamento, id_igreja, consentimento, responsavel);
+        await db.updateMembro(id_membro, cod_membro, nome, normalizePhone(numero), birth, novo_convertido, id_departamento, id_igreja, consentimento, responsavel, lerFicha(request.body, birth));
 
         response.status(200).send({ message: "Membro atualizado com sucesso." });
     } catch (error) {
-        if (error instanceof PhoneValidationError || error instanceof ConsentimentoError) return response.status(400).json({ message: error.message });
+        if (error instanceof PhoneValidationError || error instanceof ConsentimentoError || error instanceof FichaError) return response.status(400).json({ message: error.message });
+        if (error instanceof LimiteError) return response.status(error.status).json({ code: error.code, message: error.message });
         if (error instanceof MembroCelularError) return response.status(409).json({ message: error.message });
         response.status(500).send('Erro interno.');
     }
@@ -134,6 +139,21 @@ routes.get('/:id_membro/carteirinha', async (request, response) => {
         if (!dados) return response.status(404).json({ message: 'Membro não encontrado.' });
         response.status(200).json(dados);
     } catch (error) {
+        response.status(500).json({ message: 'Erro interno.' });
+    }
+});
+
+// Credencial de obreiro (o portão deixa só pastor: ela sai com a assinatura dele). Fica no registro de atividades.
+routes.get('/:id_membro/credencial', async (request, response) => {
+    const id = Number(request.params.id_membro);
+    if (!Number.isInteger(id) || id < 1) return response.status(400).json({ message: 'Membro inválido.' });
+    try {
+        const dados = await db.selectCredencial(id, request.user.id_igreja);
+        if (!dados) return response.status(404).json({ message: 'Membro não encontrado.' });
+        await auditoria.registrar({ id_igreja: request.user.id_igreja, id_user: request.user.id_user, acao: 'credencial.emitir', alvo_id: id });
+        response.status(200).json(dados);
+    } catch (error) {
+        if (error instanceof CredencialError) return response.status(409).json({ message: error.message });
         response.status(500).json({ message: 'Erro interno.' });
     }
 });
