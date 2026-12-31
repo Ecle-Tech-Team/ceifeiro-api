@@ -73,11 +73,19 @@ export async function seed(db, { log = console.log } = {}) {
       ['Ricardo Teixeira', 'vilaNova.Jovens', 21, 7, 'Sim'], ['Camila Freitas', 'vilaNova.Jovens', 23, -30, 'Não'],
       ['Antônio Pires', null, 48, 12, 'Não'], ['Luciana Prado', null, 39, -200, 'Não'],
     ];
+    // Ficha de alguns: [vínculo, cargo, situação]. Os outros são membros batizados e ativos.
+    const fichas = {
+      'Carlos Nogueira': ['membro', 'presbitero', 'ativo'], 'Helena Martins': ['membro', 'diaconisa', 'ativo'], 'Rafael Pereira': ['membro', 'cooperador', 'ativo'],
+      'José Barbosa': ['membro', 'diacono', 'afastado'], 'Teresa Gomes': ['membro', null, 'transferido'], 'Antônio Pires': ['membro', 'evangelista', 'ativo'],
+      'Beatriz Costa': ['congregado', null, 'ativo'], 'Pedro Henrique Dias': ['congregado', null, 'ativo'], 'Ricardo Teixeira': ['congregado', null, 'ativo'],
+    };
     let m = 1;
     for (const [nome, dep, anos, dias, novo] of membros) {
       const igr = dep ? dep.split('.')[0] : (m > 14 ? 'vilaNova' : 'matriz');
-      await db.query('INSERT INTO membro (cod_membro,nome,numero,birth,novo_convertido,id_departamento,id_igreja,criado_em) VALUES (?,?,?,?,?,?,?,?)',
-        [`M-${String(m).padStart(4, '0')}`, nome, `119${String(87650000 + m * 137).slice(0, 8)}`, birth(anos, dias), novo, dep ? deps[dep] : null, ids[igr], `${mesPassado(m % 11)} 15:00:00`]);
+      const [vinculo, cargo, situacao] = fichas[nome] ?? ['membro', null, 'ativo'];
+      await db.query('INSERT INTO membro (cod_membro,nome,numero,birth,novo_convertido,id_departamento,id_igreja,criado_em,vinculo,cargo,situacao,batismo,consagrado_em,situacao_em) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+        [`M-${String(m).padStart(4, '0')}`, nome, `119${String(87650000 + m * 137).slice(0, 8)}`, birth(anos, dias), novo, dep && situacao !== 'transferido' ? deps[dep] : null, ids[igr], `${mesPassado(m % 11)} 15:00:00`,
+          vinculo, cargo, situacao, vinculo === 'membro' ? mesPassado(60 + m) : null, cargo ? mesPassado(24 + m) : null, situacao === 'ativo' ? null : mesPassado(2)]);
       m += 1;
     }
 

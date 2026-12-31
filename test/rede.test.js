@@ -91,13 +91,13 @@ test('relatório: toda consulta fica presa às igrejas da rede e não lê nada q
   assert.doesNotMatch(igrejas[0], /cnpj|email|senha/i);
 });
 
-test('relatório: vale em todo plano com filiais, menos no Semente', async () => {
+test('relatório: vale em todo plano com filiais, menos no Semeadura', async () => {
   const plano = (plano_nome, p_max_filiais, status = 'ativa') => ({ status, plano: plano_nome, plano_nome, p_max_filiais, p_max_membros: null });
   const pedir = assinatura => { const db = banco({ assinatura }); return createRede(db).relatorio(1, periodo, '2026-06-01').finally(() => assert.equal(db.abertas(), 0)); };
-  await assert.rejects(pedir(plano('Semente', 0)), e => e instanceof RelatorioError && e.status === 403 && e.code === 'PLANO_RECURSO' && /Semente.*Essencial/.test(e.message));
-  // Escolheu o Semente no teste grátis: já vale o limite dele.
-  await assert.rejects(pedir({ status: 'teste', plano: null, plano_pendente: 'semente', pendente_nome: 'Semente', pp_max_filiais: 0, pp_max_membros: 150 }), /Semente/);
-  for (const a of [undefined, plano('Essencial', 3), plano('Crescer', 10), plano('Rede', null), plano('Semente', 0, 'cortesia'), { status: 'teste', plano: null }]) assert.equal((await pedir(a)).igrejas.length, 2);
+  await assert.rejects(pedir(plano('Semeadura', 0)), e => e instanceof RelatorioError && e.status === 403 && e.code === 'PLANO_RECURSO' && /Semeadura.*Lavoura/.test(e.message));
+  // Escolheu o Semeadura no teste grátis: já vale o limite dele.
+  await assert.rejects(pedir({ status: 'teste', plano: null, plano_pendente: 'semente', pendente_nome: 'Semeadura', pp_max_filiais: 0, pp_max_membros: 150 }), /Semeadura/);
+  for (const a of [undefined, plano('Lavoura', 3), plano('Colheita', 10), plano('Seara', null), plano('Semeadura', 0, 'cortesia'), { status: 'teste', plano: null }]) assert.equal((await pedir(a)).igrejas.length, 2);
 });
 
 test('relatório: igreja inexistente devolve null; erro devolve a conexão', async () => {

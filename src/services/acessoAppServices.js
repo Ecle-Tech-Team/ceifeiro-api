@@ -1,4 +1,5 @@
 import banco from '../repository/connection.js';
+import { noRol } from '../helpers/fichaMembro.js';
 import { AcessoError, VALIDADE_CONVITE_DIAS, gerarCodigo, perfilDe, primeiroNome, soDigitos } from './appAcessoServices.js';
 import { notificar } from './appServices.js';
 
@@ -63,7 +64,7 @@ export function createAcessoApp(database = banco, { now = () => new Date(), codi
     LEFT JOIN departamento_regente r ON r.id_departamento = m.id_departamento AND r.id_igreja = m.id_igreja
     LEFT JOIN membro_acesso a ON a.id_membro = m.id_membro
     LEFT JOIN app_convite c ON c.id_convite = (SELECT MAX(c2.id_convite) FROM app_convite c2 WHERE c2.id_membro = m.id_membro)
-    WHERE m.id_igreja = ?`;
+    WHERE m.id_igreja = ? AND ${noRol('m')}`;
 
   return {
     async painel(id_igreja) {
@@ -91,7 +92,7 @@ export function createAcessoApp(database = banco, { now = () => new Date(), codi
 
     async convidar(user, id_membro) {
       return transacao(async (conn) => {
-        const [[m]] = await conn.query('SELECT m.id_membro, m.nome, m.numero, a.id_acesso FROM membro m LEFT JOIN membro_acesso a ON a.id_membro = m.id_membro WHERE m.id_membro = ? AND m.id_igreja = ? FOR UPDATE', [id_membro, user.id_igreja]);
+        const [[m]] = await conn.query(`SELECT m.id_membro, m.nome, m.numero, a.id_acesso FROM membro m LEFT JOIN membro_acesso a ON a.id_membro = m.id_membro WHERE m.id_membro = ? AND m.id_igreja = ? AND ${noRol('m')} FOR UPDATE`, [id_membro, user.id_igreja]);
         if (!m) throw new AcessoError('Membro não encontrado.', 404);
         const celular = soDigitos(m.numero);
         if (celular.length < 10 || celular.length > 11) throw new AcessoError('Este membro está sem celular no cadastro. Complete o cadastro antes de convidar.', 409);
@@ -121,7 +122,7 @@ export function createAcessoApp(database = banco, { now = () => new Date(), codi
       return transacao(async (conn) => {
         const [[p]] = await conn.query("SELECT * FROM app_pedido WHERE id_pedido = ? AND id_igreja = ? AND status = 'pendente' FOR UPDATE", [id_pedido, user.id_igreja]);
         if (!p) throw new AcessoError('Pedido não encontrado ou já decidido.', 404);
-        const [membros] = await conn.query('SELECT id_membro, nome, cod_membro, numero, birth FROM membro WHERE id_igreja = ?', [user.id_igreja]);
+        const [membros] = await conn.query(`SELECT id_membro, nome, cod_membro, numero, birth FROM membro WHERE id_igreja = ? AND ${noRol()}`, [user.id_igreja]);
         const cf = conferir(p, membros);
         if (cf.match === 'nao') throw new AcessoError('Este pedido não bate com nenhum cadastro. Cadastre a pessoa em Membros antes de aprovar.', 409);
         if (cf.match === 'meio') {

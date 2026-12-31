@@ -4,6 +4,7 @@ import banco from '../repository/connection.js';
 import { createChurchFactory } from './igrejaServices.js';
 import { hashPassword } from '../helpers/password.js';
 import { PASTOR_ROLES } from '../helpers/pastorGuard.js';
+import { noRol } from '../helpers/fichaMembro.js';
 
 export const INVITE_DAYS = 7;
 
@@ -48,7 +49,7 @@ export function createFilialService(database) {
       // A própria matriz vem junto (id_matriz nulo), para a tela mostrar o pastor dela também.
       // Das pessoas da filial a matriz vê só quantas são e o nome do pastor.
       const [rows] = await conn.query(`SELECT i.id_igreja, i.nome, i.id_matriz,
-          (SELECT COUNT(*) FROM membro m WHERE m.id_igreja = i.id_igreja) AS total_membros,
+          (SELECT COUNT(*) FROM membro m WHERE m.id_igreja = i.id_igreja AND ${noRol('m')}) AS total_membros,
           (SELECT COUNT(*) FROM user u WHERE u.id_igreja = i.id_igreja) AS total_ceifeiros,
           (SELECT COUNT(*) FROM departamentos d WHERE d.id_igreja = i.id_igreja) AS total_departamentos,
           (SELECT COUNT(*) FROM user u WHERE u.id_igreja = i.id_igreja AND u.cargo IN (?)) AS total_pastores,

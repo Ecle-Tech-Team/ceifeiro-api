@@ -1,4 +1,5 @@
 import banco from '../repository/connection.js';
+import { noRol } from '../helpers/fichaMembro.js';
 
 // Escalas dos cultos (canvas: Escalas e Minhas escalas).
 // O pastor monta a escala; o ceifeiro vê as dele no app (ligado ao membro pelo código de membro) e confirma
@@ -124,7 +125,7 @@ export function createEscalas(database = banco) {
           WHERE e.id_igreja = ? AND e.data = ? AND x.id_escala <> ? AND x.id_membro = m.id_membro AND x.status <> 'troca') AS ocupado,
         (SELECT MAX(e.data) FROM escala_item x JOIN escala e ON e.id_escala = x.id_escala
           WHERE e.id_igreja = ? AND e.data < ? AND x.id_membro = m.id_membro AND x.status <> 'troca') AS ultima
-      FROM membro m WHERE m.id_igreja = ? AND m.id_membro <> ?`,
+      FROM membro m WHERE m.id_igreja = ? AND m.id_membro <> ? AND ${noRol('m')}`,
       [atual.id_escala, id_igreja, atual.data, atual.id_escala, id_igreja, atual.data, id_igreja, atual.id_membro]);
     const peso = r => (r.nesta ? 2 : 0) + (r.ocupado ? 1 : 0);
     return rows

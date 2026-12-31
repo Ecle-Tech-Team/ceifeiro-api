@@ -1,4 +1,5 @@
 import banco from '../repository/connection.js';
+import { semCredencial } from '../helpers/fichaMembro.js';
 import hinosPadrao, { HINARIOS } from './hinosAdoracao.js';
 import { hojeBrasilia } from '../helpers/consentimento.js';
 import { createFinancialLedger } from './financasServices.js';
@@ -200,11 +201,13 @@ export function createApp(database = banco, { hinos = hinosPadrao, hoje = hojeBr
     async carteirinha(m) {
       return comConexao(async (conn) => {
         const [[row]] = await conn.query(
-          `SELECT m.nome, m.cod_membro, DATE_FORMAT(m.birth, '%Y-%m-%d') AS birth, d.nome AS departamento, i.nome AS igreja,
+          `SELECT m.nome, m.cod_membro, DATE_FORMAT(m.birth, '%Y-%m-%d') AS birth, m.vinculo, m.cargo, m.batismo, m.consagrado_em, m.situacao,
+                  d.nome AS departamento, i.nome AS igreja, i.setor,
                   (SELECT u.nome FROM user u WHERE u.id_igreja = m.id_igreja AND u.cargo IN ('Pastor', 'Pastor Matriz') ORDER BY u.cargo = 'Pastor Matriz' DESC, u.id_user LIMIT 1) AS pastor
            FROM membro m JOIN igreja i ON i.id_igreja = m.id_igreja LEFT JOIN departamentos d ON d.id_departamento = m.id_departamento
            WHERE m.id_membro = ? AND m.id_igreja = ?`, [m.id_membro, m.id_igreja]);
-        return row;
+        // credencial: a tela mostra a credencial de obreiro junto da carteirinha.
+        return row && { ...row, credencial: !semCredencial(row) };
       });
     },
 

@@ -107,6 +107,40 @@ test('HTTP e MySQL: isolamento A/B, identidade e transação financeira', { skip
     const [[savedPhone]] = await db.query("SELECT numero FROM membro WHERE id_igreja = ? AND cod_membro = 'tel'", [a]);
     assert.equal(savedPhone.numero, '11987654321');
     assert.equal((await call('POST', '/membro', tokenA, { consentimento_em: '2026-01-01', consentimento_forma: 'assinado', cod_membro: 'tel2', nome: 'Membro Errado', numero: '1234', birth: '2000-01-01', novo_convertido: 'Não' })).status, 400);
+    // Ficha do membro: código automático, duplicado, credencial, saída e volta ao rol.
+    const pessoa = { consentimento_em: '2026-01-01', consentimento_forma: 'assinado', nome: 'Jônatas Ficha', numero: '11987650001', birth: '1980-01-01', novo_convertido: 'Não', id_departamento: departmentIds[0],
+      vinculo: 'membro', batismo: '1999-01-02', cargo: 'presbitero', consagrado_em: '2010-01-02', situacao: 'ativo' };
+    const jonatas = await call('POST', '/membro', tokenA, pessoa);
+    assert.equal(jonatas.status, 201, JSON.stringify(jonatas.body)); assert.match(jonatas.body.cod_membro, /^M-\d{4}$/);
+    const idJ = jonatas.body.id_membro;
+    const repetido = await call('POST', '/membro', tokenA, { ...pessoa, nome: ' jonatas  FICHA' });
+    assert.equal(repetido.status, 409); assert.equal(repetido.body.code, 'MEMBRO_DUPLICADO'); assert.equal(repetido.body.duplicado.id_membro, idJ);
+    const mesmoAssim = await call('POST', '/membro', tokenA, { ...pessoa, numero: '', cargo: null, consagrado_em: null, confirmar_duplicado: true });
+    assert.equal(mesmoAssim.status, 201); assert.notEqual(mesmoAssim.body.cod_membro, jonatas.body.cod_membro);
+    assert.equal((await call('POST', '/membro', tokenA, { ...pessoa, nome: 'Outro', vinculo: 'congregado' })).status, 400);
+    const credencial = await call('GET', `/membro/${idJ}/credencial`, tokenA);
+    assert.equal(credencial.status, 200); assert.deepEqual([credencial.body.cargo, credencial.body.consagrado_em, credencial.body.batismo], ['presbitero', '2010-01-02', '1999-01-02']);
+    assert.equal((await call('GET', `/membro/${mesmoAssim.body.id_membro}/credencial`, tokenA)).status, 409);
+    const contar = async () => (await call('GET', `/membro/count/${a}`, tokenA)).body;
+    const noRolAntes = await contar();
+    await db.query("INSERT INTO membro_acesso (id_membro,id_igreja,celular,senha,termos_em) VALUES (?,?,'11987650001','x',UTC_TIMESTAMP())", [idJ, a]);
+    const editar = dados => call('PUT', `/membro/${idJ}/${a}`, tokenA, { ...pessoa, cod_membro: jonatas.body.cod_membro, ...dados });
+    assert.equal((await editar({ situacao: 'transferido', situacao_em: '2026-02-02' })).status, 200);
+    const ficha = async () => (await db.query("SELECT situacao, DATE_FORMAT(situacao_em,'%Y-%m-%d') AS desde, id_departamento, cargo, (SELECT COUNT(*) FROM membro_acesso x WHERE x.id_membro = m.id_membro) AS app FROM membro m WHERE id_membro = ?", [idJ]))[0][0];
+    assert.deepEqual({ ...await ficha() }, { situacao: 'transferido', desde: '2026-02-02', id_departamento: null, cargo: 'presbitero', app: 0 });
+    assert.equal(await contar(), noRolAntes - 1);
+    assert.equal((await call('GET', `/membro/${idJ}/credencial`, tokenA)).status, 409);
+    assert.ok(!(await call('GET', '/membro/aniversariantes/1', tokenA)).body.some(m => m.id_membro === idJ));
+    assert.ok(!(await call('GET', '/visitante/membros', tokenA)).body.some(m => m.id_membro === idJ));
+    // Cliente antigo, sem a ficha no corpo, não muda o que está gravado.
+    const { vinculo, batismo, cargo, consagrado_em, situacao, ...antigo } = pessoa;
+    assert.equal((await call('PUT', `/membro/${idJ}/${a}`, tokenA, { ...antigo, id_departamento: null, cod_membro: jonatas.body.cod_membro })).status, 200);
+    assert.equal((await ficha()).situacao, 'transferido');
+    assert.equal((await editar({ situacao: 'ativo' })).status, 200);
+    assert.equal(await contar(), noRolAntes);
+    const planilha = await call('GET', `/membro/${idJ}/dados`, tokenA);
+    assert.deepEqual([planilha.body.membro.vinculo, planilha.body.membro.cargo, planilha.body.membro.situacao], ['membro', 'presbitero', 'ativo']);
+    await db.query('DELETE FROM membro WHERE id_membro IN (?, ?)', [idJ, mesmoAssim.body.id_membro]);
     const create = await call('POST', '/financas', tokenA, { tipo: 'Entrada', categoria: 'Oferta Simples', valor: '10.25', descricao: 'teste', data: '2026-10-05', id_igreja: a });
     assert.equal(create.status, 201, String(create.body));
     const invalidAmount = await call('POST', '/financas', tokenA, { tipo: 'Entrada', categoria: 'Oferta Simples', valor: '-1.00', descricao: 'teste', data: '2026-10-05', id_igreja: a });

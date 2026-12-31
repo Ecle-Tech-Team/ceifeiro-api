@@ -5,6 +5,8 @@
 // Sem plano (teste grátis antes de escolher) e cortesia: sem limite. Passar do limite (por exemplo,
 // depois de trocar para um plano menor) nunca apaga nada: só impede cadastrar mais.
 
+import { noRol } from '../helpers/fichaMembro.js';
+
 export class LimiteError extends Error {
   constructor(message) { super(message); this.status = 409; this.code = 'PLANO_LIMITE'; }
 }
@@ -49,11 +51,11 @@ export async function matrizDe(conn, id_igreja) {
   return igreja ? Number(igreja.id_matriz) : null;
 }
 
-// Filiais da matriz e membros da rede toda (matriz e filiais).
+// Filiais da matriz e membros da rede toda (matriz e filiais). Quem saiu do rol não ocupa lugar no plano.
 export async function usoDaRede(conn, id_matriz) {
   const [[{ filiais }]] = await conn.query('SELECT COUNT(*) AS filiais FROM igreja WHERE id_matriz = ?', [id_matriz]);
   const [[{ membros }]] = await conn.query(
-    'SELECT COUNT(*) AS membros FROM membro m JOIN igreja i ON i.id_igreja = m.id_igreja WHERE COALESCE(i.id_matriz, i.id_igreja) = ?', [id_matriz]);
+    `SELECT COUNT(*) AS membros FROM membro m JOIN igreja i ON i.id_igreja = m.id_igreja WHERE COALESCE(i.id_matriz, i.id_igreja) = ? AND ${noRol('m')}`, [id_matriz]);
   return { filiais: Number(filiais), membros: Number(membros) };
 }
 

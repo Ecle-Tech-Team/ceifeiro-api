@@ -4,15 +4,16 @@ A matriz assina, e as filiais usam a assinatura dela. A situação fica na tabel
 
 ## Planos
 
-Todo plano tem o sistema completo; muda quantas igrejas e membros cabem, as funções de rede e o suporte. Os valores vêm do documento "Ceifeiro — planos de assinatura" (27/11/2026) e estão na migration `013` (os recursos listados foram ajustados na `025`). O relatório da rede vale em todos os planos, menos no Semente, que é para uma igreja só: `GET /rede/relatorio` responde **403** (`code: PLANO_RECURSO`) quando o plano não permite filiais.
+Todo plano tem o sistema completo; muda quantas igrejas e membros cabem, as funções de rede e o suporte. Os valores vêm do documento "Ceifeiro — planos de assinatura" (27/11/2026) e estão na migration `013` (os recursos listados foram ajustados na `025`). O relatório da rede vale em todos os planos, menos no Semeadura, que é para uma igreja só: `GET /rede/relatorio` responde **403** (`code: PLANO_RECURSO`) quando o plano não permite filiais.
 
 | Plano | Mensal | Igrejas | Membros | Suporte |
 | --- | --- | --- | --- | --- |
-| Semente | R$ 29,90 | 1 | Até 150 | Email |
-| Essencial | R$ 49,90 | Matriz + até 3 filiais | Até 300 | Email |
-| Crescer | R$ 89,90 | Matriz + até 10 filiais | Sem limite | Email e WhatsApp |
-| Rede | R$ 199,90 | Matriz + filiais sem limite | Sem limite | WhatsApp prioritário |
+| Semeadura | R$ 29,90 | 1 | Até 150 | Email |
+| Lavoura | R$ 49,90 | Matriz + até 3 filiais | Até 300 | Email |
+| Colheita | R$ 89,90 | Matriz + até 10 filiais | Sem limite | Email e WhatsApp |
+| Seara | R$ 199,90 | Matriz + filiais sem limite | Sem limite | WhatsApp prioritário |
 
+- **Nomes e códigos:** os nomes mudaram em 31/12/2026 (migration `026`), mas o `codigo` continua o antigo, porque as assinaturas apontam para ele: `semente` = Semeadura, `essencial` = Lavoura, `crescer` = Colheita, `rede` = Seara.
 - **Colunas de `planos`:**
   - `max_filiais` e `max_membros`: `NULL` é sem limite;
   - `suporte`: o texto do suporte;
@@ -24,7 +25,7 @@ A regra está em `src/services/limitesServices.js`.
 
 - **O que conta:**
   - **filiais:** igrejas com `id_matriz` igual ao da matriz;
-  - **membros:** a tabela `membro` da rede toda, matriz e filiais.
+  - **membros:** quem está no rol (ativo ou afastado) na rede toda, matriz e filiais. Transferido, desligado e falecido não contam; voltar ao rol confere o limite de novo.
 - **Plano que vale:** o mais restritivo entre o plano pago e o escolhido (`plano_pendente`).
   - Quem pediu um plano maior só ganha o limite novo depois de pagar.
   - Quem pediu um menor já não cresce além dele.
